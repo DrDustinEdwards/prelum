@@ -14,8 +14,15 @@ export const where = (node, name) => {
   return `${name}${line ? ` on line ${line} of the body` : ""}`;
 };
 
-/** @param {any} node @returns {Record<string, string>} */
-export const attrsOf = (node) => /** @type {Record<string, string>} */ (node.attributes ?? {});
+/**
+ * A directive's attributes. A null or missing value is dropped: remark-directive cannot tell it from an absent attribute.
+ * @param {any} node
+ * @returns {Record<string, string>}
+ */
+export const attrsOf = (node) =>
+  Object.fromEntries(
+    Object.entries(node.attributes ?? {}).filter(([, value]) => typeof value === "string"),
+  );
 
 /** @param {any} node @returns {string} */
 export const blockText = (node) =>
@@ -48,6 +55,17 @@ export const element = (tagName, properties, children = []) => ({
   data: { hName: tagName, hProperties: properties },
   children,
 });
+
+/** A hast element. @param {string} tagName @param {Record<string, unknown>} properties @param {any[]} [children] @returns {any} */
+export const h = (tagName, properties, children = []) => ({
+  type: "element",
+  tagName,
+  properties,
+  children,
+});
+
+/** @param {string} value @returns {any} */
+export const text = (value) => ({ type: "text", value });
 
 /** @param {any[]} children */
 export const caption = (children) =>

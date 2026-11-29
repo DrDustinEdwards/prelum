@@ -1,7 +1,7 @@
 // Draws nothing: diagram layout needs real font metrics, which no DOM shim in a Worker provides, so
 // the site's build renders assets ahead of time and the HTML carries only the key and source.
 
-import { h, text } from "./render-hast.mjs";
+import { h, text } from "./render-blocks.mjs";
 import { fnv1a32 } from "@dustinedwards/site-runtime/encoding";
 
 // Bump when the token map, the site's color tokens or the mermaid version changes: the key hashes

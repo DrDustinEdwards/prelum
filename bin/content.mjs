@@ -10,6 +10,7 @@
 import { parseArgs } from "node:util";
 
 import { annotation } from "../annotation.mjs";
+import { fetchFrom } from "../audit-crawl.mjs";
 import { crawlSite } from "../audit.mjs";
 import { auditContent } from "../render-audit.mjs";
 
@@ -27,14 +28,7 @@ if (!values.origin) {
   process.exit(2);
 }
 const origin = new URL(values.origin).origin;
-const from = values.from ? new URL(values.from).origin : origin;
-
-/** @type {typeof fetch} */
-const fetcher = (input, init) => {
-  const url = new URL(String(input instanceof Request ? input.url : input));
-  if (url.origin === origin) url.href = from + url.pathname + url.search;
-  return fetch(url, init);
-};
+const { fetch: fetcher } = fetchFrom(origin, values.from && new URL(values.from).origin);
 
 const { pages } = await crawlSite({ origin, fetch: fetcher, maxPages: Number(values.max) });
 const read = pages.filter((page) => page.html !== undefined);

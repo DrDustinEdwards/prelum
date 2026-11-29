@@ -1,7 +1,7 @@
 import { scriptJson } from "@dustinedwards/site-runtime/html";
 
 import { SERP_DESCRIPTION, searchTitle, truncateForSerp } from "./serp.mjs";
-import { escapeXml, feedDate } from "./xml.mjs";
+import { escapeXml, isoTime } from "./xml.mjs";
 
 /**
  * The shortest trail that gets a BreadcrumbList: home, a section, the page. A top-level page (home and itself) shows no
@@ -238,15 +238,8 @@ function articleTags(article) {
  * @returns {{ published: string | undefined, modified: string | undefined }}
  */
 export function articleDates(article) {
-  const published = iso(article.published);
-  return { published, modified: iso(article.modified) ?? published };
-}
-
-/** @param {Date | number | string | null | undefined} value */
-function iso(value) {
-  if (value === null || value === undefined) return undefined;
-  const date = feedDate(value, null);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  const published = isoTime(article.published) ?? undefined;
+  return { published, modified: isoTime(article.modified) ?? published };
 }
 
 /** `/about/` is `/about`; `/` and an absolute URL are kept. @param {string} path */

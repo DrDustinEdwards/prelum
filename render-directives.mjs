@@ -3,23 +3,9 @@
 
 import { visit } from "unist-util-visit";
 
+import { attrsOf, where } from "./render-blocks.mjs";
 import { ContentError, errorMessage } from "./render-error.mjs";
 import { LINK_DIRECTIVES } from "./render-links.mjs";
-
-/**
- * Valueless attributes are dropped: they are indistinguishable from absent ones.
- *
- * @param {{ attributes?: Record<string, string | null | undefined> | null | undefined }} node
- * @returns {Record<string, string>}
- */
-function attributesOf(node) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  for (const [key, value] of Object.entries(node.attributes ?? {})) {
-    if (typeof value === "string") out[key] = value;
-  }
-  return out;
-}
 
 const WIDTHS = ["wide", "full"];
 
@@ -32,14 +18,12 @@ const WIDTHS = ["wide", "full"];
  * @returns {string[]}
  */
 export function widthClass(file, node, name) {
-  const directive = /** @type {import("mdast-util-directive").Directives} */ (node);
-  const width = directive.attributes?.width;
-  if (width === undefined || width === null) return [];
+  const width = attrsOf(node).width;
+  if (width === undefined) return [];
   if (!WIDTHS.includes(width)) {
-    const line = directive.position?.start?.line;
     throw new ContentError(
       file,
-      `${name}${line ? ` on line ${line} of the body` : ""} has width=${JSON.stringify(width)}; use width=wide or width=full`,
+      `${where(node, name)} has width=${JSON.stringify(width)}; use width=wide or width=full`,
     );
   }
   return [`width-${width}`];
@@ -53,7 +37,7 @@ export function remarkFigure(file) {
     visit(tree, (node) => {
       if (node.type !== "containerDirective" || node.name !== "figure") return;
 
-      const attrs = node.attributes ?? {};
+      const attrs = attrsOf(node);
       if (!attrs.src) {
         throw new ContentError(file, ":::figure requires a src attribute");
       }
@@ -165,7 +149,7 @@ export function remarkDetails(file) {
     visit(tree, (node) => {
       if (node.type !== "containerDirective" || node.name !== "details") return;
 
-      const summary = (node.attributes ?? {}).summary;
+      const summary = attrsOf(node).summary;
       if (!summary?.trim()) {
         throw new ContentError(file, ":::details requires a summary attribute");
       }
@@ -273,7 +257,7 @@ export function remarkModelDirective(kind) {
       /** @type {any} */
       let model;
       try {
-        model = kind.build(attributesOf(node), fence.value);
+        model = kind.build(attrsOf(node), fence.value);
       } catch (error) {
         throw new ContentError(file, errorMessage(error));
       }

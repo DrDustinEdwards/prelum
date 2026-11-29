@@ -20,6 +20,7 @@
 import { toString as hastToString } from "hast-util-to-string";
 import { visit } from "unist-util-visit";
 
+import { h, where as lineOf } from "./render-blocks.mjs";
 import { ContentError } from "./render-error.mjs";
 import { LINK_ICON_PATH, linkIconSrc, lookupLinkIcon } from "./render-link-icons.mjs";
 import { isAllowedUrl } from "./render-url.mjs";
@@ -154,8 +155,7 @@ export function remarkLinkDirectives(file) {
   return (/** @type {import("mdast").Root} */ tree) => {
     visit(tree, "textDirective", (node, index, parent) => {
       if (!LINK_DIRECTIVES.includes(node.name) || !parent || index === undefined) return;
-      const line = node.position?.start?.line;
-      const where = `:${node.name}${line ? ` on line ${line} of the body` : ""}`;
+      const where = lineOf(node, `:${node.name}`);
       const children = node.children.filter(
         (child) => child.type !== "text" || child.value.trim() !== "",
       );
@@ -305,23 +305,17 @@ export function rehypeLinks(links, icons, pending) {
         ...(away ? { rel: ["external"] } : {}),
       };
       if (away)
-        node.children.push({
-          type: "element",
-          tagName: "span",
-          properties: { className: ["cap-sr-only"] },
-          children: [{ type: "text", value: AWAY_WORDS }],
-        });
+        node.children.push(
+          h("span", { className: ["cap-sr-only"] }, [{ type: "text", value: AWAY_WORDS }]),
+        );
 
       /** @type {import("hast").Element | null} */
       let meta = null;
       if (kind === "file") {
-        meta = {
-          type: "element",
-          tagName: "span",
-          properties: { className: ["cap-link-meta"] },
-          children: [{ type: "text", value: String(fileType) }],
-        };
-        const shown = meta;
+        const shown = h("span", { className: ["cap-link-meta"] }, [
+          { type: "text", value: String(fileType) },
+        ]);
+        meta = shown;
         if (links.fileSize) {
           if (!sizes.has(href)) sizes.set(href, links.fileSize(href));
           pending.push(
@@ -336,12 +330,9 @@ export function rehypeLinks(links, icons, pending) {
         }
       } else if (kind === "lang") {
         const tag = String(p.hrefLang);
-        meta = {
-          type: "element",
-          tagName: "span",
-          properties: { className: ["cap-link-meta"], lang: tag },
-          children: [{ type: "text", value: languageName(tag) }],
-        };
+        meta = h("span", { className: ["cap-link-meta"], lang: tag }, [
+          { type: "text", value: languageName(tag) },
+        ]);
       }
       // After the link, outside its name, with a space so the text still reads without the stylesheet (a feed, reader view).
       if (meta) parent.children.splice(index + 1, 0, { type: "text", value: " " }, meta);
@@ -353,10 +344,8 @@ export function rehypeLinks(links, icons, pending) {
             const src = type ? linkIconSrc(iconPath, host, type) : null;
             // No icon: the link is left as it is, and Capsomer draws its arrow.
             if (src)
-              node.children.unshift({
-                type: "element",
-                tagName: "img",
-                properties: {
+              node.children.unshift(
+                h("img", {
                   className: ["cap-link-icon"],
                   src,
                   alt: "",
@@ -364,9 +353,8 @@ export function rehypeLinks(links, icons, pending) {
                   height: 16,
                   loading: "lazy",
                   decoding: "async",
-                },
-                children: [],
-              });
+                }),
+              );
           }),
         );
       }

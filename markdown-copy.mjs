@@ -11,17 +11,17 @@
  * (linkedom's) shares that one copy.
  */
 
-import { sitemapLocs } from "@dustinedwards/site-runtime/html";
-
 import {
   llmsFullDocument,
   markdownPage,
-  markdownPath,
   markdownResponse,
+  pageOfMarkdown,
   prefersMarkdown,
+  withMarkdownLink,
 } from "./llms.mjs";
 import { htmlToMarkdown } from "./markdown-html.mjs";
 import { plainTextResponse } from "./robots.mjs";
+import { readSitemapTree } from "./sitemap.mjs";
 export { htmlToMarkdown } from "./markdown-html.mjs";
 
 /**
@@ -193,13 +193,11 @@ export function markdownCopies(fetch, options) {
       const response = await fetch(htmlRequest(anonymous, path), env, ctx);
       return response.ok ? await response.text() : "";
     };
-    const index = await read("/sitemap.xml");
-    const sitemaps = /<sitemapindex\b/.test(index)
-      ? await Promise.all(sitemapLocs(index).map((loc) => read(new URL(loc).pathname)))
-      : [index];
-    const paths = [
-      ...new Set(sitemaps.flatMap(sitemapLocs).map((loc) => new URL(loc, origin).pathname)),
-    ]
+    const entries = await readSitemapTree(
+      (loc) => read(new URL(loc, origin).pathname),
+      "/sitemap.xml",
+    );
+    const paths = [...new Set(entries.map((entry) => new URL(entry.loc, origin).pathname))]
       .filter((path) => !skip(path) && !leaveOut(path))
       .slice(0, maxPages);
 
@@ -254,7 +252,7 @@ export function markdownCopies(fetch, options) {
     }
 
     if (path.endsWith(".md")) {
-      const pagePath = path === "/index.md" ? "/" : path.slice(0, -3);
+      const pagePath = pageOfMarkdown(path);
       if (!siteMarkdown) {
         const made = skip(pagePath)
           ? null
@@ -280,13 +278,7 @@ export function markdownCopies(fetch, options) {
       const made = await copy(request, html, path, true);
       if (made) return made;
     }
-    const out = new Response(response.body, response);
-    out.headers.append("Vary", "Accept");
-    out.headers.append(
-      "Link",
-      `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`,
-    );
-    return out;
+    return withMarkdownLink(response, origin, path);
   };
   return /** @type {F} */ (/** @type {unknown} */ (wrapped));
 }

@@ -5,7 +5,8 @@
 import { areaChart, barChart, lineChart, scatterPlot } from "enarratio/plot";
 import { parseCsv } from "@dustinedwards/site-runtime/csv";
 
-import { fromHtml, h } from "./render-hast.mjs";
+import { h } from "./render-blocks.mjs";
+import { fromHtml } from "./render-hast.mjs";
 import { assertSafe } from "./render-safe.mjs";
 
 export const CHART_TYPES = ["bar", "line", "dot", "area"];
@@ -338,14 +339,11 @@ export function renderChartHast(model, captionChildren, figure) {
       -1,
     );
     // A div, not Enarratio's p: the author's caption is markdown and may hold paragraphs.
-    /** @type {import("hast").Element} */
-    const caption = {
-      type: "element",
-      tagName: "div",
-      properties: { className: ["enarratio-caption"] },
-      children: captionChildren,
-    };
-    children.splice(after === -1 ? children.length : after + 1, 0, caption);
+    children.splice(
+      after === -1 ? children.length : after + 1,
+      0,
+      h("div", { className: ["enarratio-caption"] }, captionChildren),
+    );
   }
   inner.children = children;
   return [/** @type {any} */ (h("div", { className: ["cap-chart-figure"] }, [inner]))];

@@ -3,6 +3,13 @@
 const FOLDED = { ß: "ss", ø: "o", æ: "ae", œ: "oe", đ: "d", ł: "l" };
 
 /**
+ * Lower case with the accents taken off (café is cafe), the comparison form a slug and a search share.
+ *
+ * @param {string} text
+ */
+export const foldText = (text) => text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/**
  * One slug rule for every site: accents folded to their base letter (café → cafe), every run of anything else that is
  * not a-z or 0-9 made one hyphen, no hyphen at either end, and at most `max` characters, cut back to a whole word when it
  * can be. The empty string when nothing is left, so a caller with a fallback writes `slugify(x) || "entry"`.
@@ -12,10 +19,7 @@ const FOLDED = { ß: "ss", ø: "o", æ: "ae", œ: "oe", đ: "d", ł: "l" };
  * @returns {string}
  */
 export function slugify(text, { max = Infinity } = {}) {
-  const slug = String(text)
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+  const slug = foldText(String(text))
     .replace(/[ßøæœđł]/g, (letter) => FOLDED[letter])
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");

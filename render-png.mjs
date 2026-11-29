@@ -1,6 +1,6 @@
 // A PNG shrunk to the size an icon is shown at, and the capped stream read it and the icon fetch share.
 
-import { crc32 } from "@dustinedwards/site-runtime/encoding";
+import { concatBytes, crc32 } from "@dustinedwards/site-runtime/encoding";
 
 /**
  * The bytes of `reader`, or null once they pass `max`.
@@ -22,13 +22,7 @@ export async function readUpTo(reader, max) {
     }
     parts.push(value);
   }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.byteLength;
-  }
-  return out;
+  return concatBytes(...parts);
 }
 
 /** @param {Uint8Array} bytes */

@@ -131,6 +131,31 @@ export function markdownPath(path) {
 }
 
 /**
+ * The page a `.md` path is the copy of, `markdownPath` read back: `/writing/post.md` is `/writing/post`, `/index.md` is `/`.
+ *
+ * @param {string} path
+ */
+export const pageOfMarkdown = (path) => (path === "/index.md" ? "/" : path.slice(0, -3));
+
+/**
+ * A page's HTML response with `Vary: Accept` and a `Link: rel="alternate"; type="text/markdown"` naming its copy, so an agent
+ * can find it.
+ *
+ * @param {Response} response
+ * @param {string} origin no trailing slash
+ * @param {string} path
+ */
+export function withMarkdownLink(response, origin, path) {
+  const out = new Response(response.body, response);
+  out.headers.append("Vary", "Accept");
+  out.headers.append(
+    "Link",
+    `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`,
+  );
+  return out;
+}
+
+/**
  * Whether a request's Accept header prefers Markdown over HTML (RFC 9110). Markdown wins only when `text/markdown` is
  * acceptable and outranks every HTML and wildcard range; a tie or an unreadable header keeps HTML, so a browser never gets
  * Markdown by accident. Nimbus's `prefersMarkdown`. Takes the header's value or the request itself.
@@ -223,10 +248,7 @@ export function serveMarkdownCopies(fetch, { origin, skip = () => false }) {
       const source = /^Source: (\S+)$/m.exec(text)?.[1];
       const out = new Response(response.body, response);
       out.headers.set("Content-Type", "text/markdown; charset=utf-8");
-      out.headers.set(
-        "Link",
-        `<${source ?? `${base}${path === "/index.md" ? "/" : path.slice(0, -3)}`}>; rel="canonical"`,
-      );
+      out.headers.set("Link", `<${source ?? `${base}${pageOfMarkdown(path)}`}>; rel="canonical"`);
       return out;
     }
     if (
@@ -252,13 +274,7 @@ export function serveMarkdownCopies(fetch, { origin, skip = () => false }) {
       }
       void copy.body?.cancel();
     }
-    const out = new Response(response.body, response);
-    out.headers.append("Vary", "Accept");
-    out.headers.append(
-      "Link",
-      `<${base}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`,
-    );
-    return out;
+    return withMarkdownLink(response, base, path);
   };
   return /** @type {F} */ (/** @type {unknown} */ (wrapped));
 }

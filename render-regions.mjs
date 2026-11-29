@@ -4,6 +4,8 @@
 import { toString as hastToString } from "hast-util-to-string";
 import { visit } from "unist-util-visit";
 
+import { h } from "./render-blocks.mjs";
+
 /**
  * A box that can scroll sideways is a named region keyboard users can focus (Adrian Roselli's pattern): tabindex so they can scroll it,
  * role=region because ARIA prohibits aria-label on a generic div or pre, and a name so the region is not noise. Capsomer's sweep fails
@@ -64,14 +66,9 @@ export function rehypeTableScroll() {
       if (node.tagName !== "table" || !parent || index === undefined) return;
       if (parent.type === "element" && parent.properties?.className?.includes?.("table-scroll"))
         return;
-      const wrapper = {
-        type: "element",
-        tagName: "div",
-        properties: { className: ["table-scroll"] },
-        children: [node],
-      };
-      scrollRegion(/** @type {import("hast").Element} */ (wrapper), tableName(node));
-      parent.children[index] = /** @type {import("hast").Element} */ (wrapper);
+      const wrapper = h("div", { className: ["table-scroll"] }, [node]);
+      scrollRegion(wrapper, tableName(node));
+      parent.children[index] = wrapper;
     });
   };
 }
@@ -226,13 +223,7 @@ export function rehypeTaskListLabels() {
         if (last.type !== "text" || last.value.trim() !== "") break;
         end -= 1;
       }
-      const label = {
-        type: "element",
-        tagName: "label",
-        properties: {},
-        children: line.children.slice(at, end),
-      };
-      line.children.splice(at, end - at, /** @type {import("hast").Element} */ (label));
+      line.children.splice(at, end - at, h("label", {}, line.children.slice(at, end)));
     });
   };
 }

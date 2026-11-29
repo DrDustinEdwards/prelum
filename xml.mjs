@@ -90,9 +90,19 @@ export function rfc822(value) {
  * @returns {string | null}
  */
 export function isoDay(value) {
-  if (value === null || value === undefined || value === "") return null;
+  return isoTime(value)?.slice(0, 10) ?? null;
+}
+
+/**
+ * A date as ISO 8601 in UTC (`2026-06-21T09:30:00.000Z`), read as `feedDate` reads it, or null when there is none.
+ *
+ * @param {Date | number | string | null | undefined} value
+ * @returns {string | null}
+ */
+export function isoTime(value) {
+  if (value === null || value === undefined) return null;
   const date = feedDate(value, null);
-  return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : null;
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 /**
