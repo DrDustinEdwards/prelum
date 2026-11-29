@@ -14,16 +14,13 @@ import { DEFAULT_ALLOWLIST } from "../render-allowlist.mjs";
 import { HOSTILE_INPUTS, runRenderConformance } from "../render-conformance.mjs";
 import { ContentError, render } from "../render.mjs";
 import { assertSafe, inventory, scanHtml } from "../render-safe.mjs";
-import { FIXTURES, fixture, resolveImage, siteOptions } from "./render-config.mjs";
-
-/** @param {string} body */
-const renderSite = (body) => render({ file: "test.md", body, resolveImage, options: siteOptions });
+import { FIXTURES, fixture, resolveImage, site, siteOptions } from "./render-config.mjs";
 
 /** @param {string} html */
 const kinds = (html) => scanHtml(html).violations.map((v) => v.kind);
 
 test("the hostile corpus renders nothing unsafe, and says how much it read", async () => {
-  const result = await runRenderConformance(renderSite);
+  const result = await runRenderConformance(site);
 
   assert.equal(result.inputs, HOSTILE_INPUTS.length);
   assert.equal(
@@ -53,14 +50,14 @@ test("a renderer that crashes is a failure of the check, not a refusal", async (
 });
 
 test("the construction holds: raw HTML in the source never becomes markup", async () => {
-  const { html } = await renderSite(
+  const { html } = await site(
     '<script>alert(1)</script>\n\n<img src="x" onerror="alert(1)">\n\n<!-- c -->',
   );
   assert.doesNotMatch(html, /<script|<img|<!--/);
 });
 
 test("the construction holds: a link outside https, http, mailto or relative is shown as text and reported", async () => {
-  const link = await renderSite("[x](javascript:alert(1))");
+  const link = await site("[x](javascript:alert(1))");
   assert.doesNotMatch(link.html, /<a /);
   assert.match(link.html, /\[x\]\(javascript:alert\(1\)\)/);
   assert.deepEqual(
@@ -95,7 +92,7 @@ test("the construction holds: KaTeX does not turn \\href or \\url into a link", 
     "$\\url{javascript:alert(1)}$",
     "$\\href{https://example.com}{x}$",
   ]) {
-    const rendered = await renderSite(source).then(
+    const rendered = await site(source).then(
       ({ html }) => html,
       (error) => error,
     );

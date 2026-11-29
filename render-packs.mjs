@@ -13,6 +13,7 @@ import {
   renderDiagramHast,
 } from "./render-diagram.mjs";
 import { refuseHeading, rehypeModelMarker, remarkModelDirective } from "./render-directives.mjs";
+import { attrsOf, where } from "./render-blocks.mjs";
 import { ContentError } from "./render-error.mjs";
 
 // Hex only: a named color, rgb() or color-mix() makes the render depend on the UA or the cascade.
@@ -31,28 +32,27 @@ function remarkSwatch(file) {
     visit(tree, (node) => {
       if (node.type !== "textDirective" || node.name !== "swatch") return;
 
-      const attrs = /** @type {Record<string, string>} */ (node.attributes ?? {});
+      const attrs = attrsOf(node);
       // Text children only: nested markup would put an element inside the <code> label.
       const label = (node.children ?? [])
         .map((child) => (child.type === "text" ? child.value : ""))
         .join("")
         .trim();
       // A line of the BODY: the tree is parsed without frontmatter, and the editor preview has no file.
-      const line = node.position?.start?.line;
-      const where = `:swatch${line ? ` on line ${line} of the body` : ""}`;
+      const at = where(node, ":swatch");
 
       const raw = (attrs.color ?? label).trim();
       if (raw.length === 0) {
         throw new ContentError(
           file,
-          `${where} carries no color. Write :swatch[#RRGGBB], or ` +
+          `${at} carries no color. Write :swatch[#RRGGBB], or ` +
             `:swatch[a label]{color=#RRGGBB} when the label is not the hex.`,
         );
       }
       if (!SWATCH_HEX.test(raw)) {
         throw new ContentError(
           file,
-          `${where} cannot use ${JSON.stringify(raw)} as a color. Only #RGB, ` +
+          `${at} cannot use ${JSON.stringify(raw)} as a color. Only #RGB, ` +
             `#RRGGBB and #RRGGBBAA are accepted: a named color, rgb() or ` +
             `color-mix() would make the rendered page depend on something ` +
             `outside this file.`,
@@ -106,7 +106,7 @@ function remarkSidenote(file) {
     visit(tree, (node) => {
       if (node.type !== "containerDirective" || node.name !== "sidenote") return;
 
-      const kind = (node.attributes ?? {}).kind;
+      const kind = attrsOf(node).kind;
       if (!kind) {
         throw new ContentError(
           file,
@@ -162,13 +162,12 @@ function remarkPullQuote(file) {
       });
       if (marks.length === 0) return;
 
-      const line = marks[0].position?.start?.line;
-      const where = `:pullquote${line ? ` on line ${line} of the body` : ""}`;
+      const said = where(marks[0], ":pullquote");
 
       if (marks.length > 1) {
         throw new ContentError(
           file,
-          `${where}: one paragraph carries ${marks.length} pull quotes. A paragraph has one ` +
+          `${said}: one paragraph carries ${marks.length} pull quotes. A paragraph has one ` +
             "sentence worth raising, and two raised above the same paragraph read as a list.",
         );
       }
@@ -182,13 +181,13 @@ function remarkPullQuote(file) {
       if (text.length === 0) {
         throw new ContentError(
           file,
-          `${where} is empty. Wrap the sentence it should raise: :pullquote[the sentence].`,
+          `${said} is empty. Wrap the sentence it should raise: :pullquote[the sentence].`,
         );
       }
       if (text.length > PULL_QUOTE_MAX_CHARS) {
         throw new ContentError(
           file,
-          `${where} is ${text.length} characters and the limit is ${PULL_QUOTE_MAX_CHARS}. ` +
+          `${said} is ${text.length} characters and the limit is ${PULL_QUOTE_MAX_CHARS}. ` +
             "A pull quote is read at a glance; mark the clause rather than the sentence.",
         );
       }
@@ -197,7 +196,7 @@ function remarkPullQuote(file) {
       if (at === -1) {
         throw new ContentError(
           file,
-          `${where} is nested inside other markup. It must sit directly in the paragraph, so the ` +
+          `${said} is nested inside other markup. It must sit directly in the paragraph, so the ` +
             "sentence it raises is the sentence a reader reads.",
         );
       }
@@ -206,7 +205,7 @@ function remarkPullQuote(file) {
       if (raised > PULL_QUOTE_LIMIT) {
         throw new ContentError(
           file,
-          `${where} is pull quote number ${raised} and the limit is ${PULL_QUOTE_LIMIT}. ` +
+          `${said} is pull quote number ${raised} and the limit is ${PULL_QUOTE_LIMIT}. ` +
             "A third one is a page with no emphasis left to spend.",
         );
       }
@@ -230,10 +229,9 @@ function remarkPullQuote(file) {
     // (a list item, a quote, a table cell). Left alone it renders as a bare <div> in the middle of a sentence.
     visit(tree, "textDirective", (node) => {
       if (node.name !== "pullquote") return;
-      const line = node.position?.start?.line;
       throw new ContentError(
         file,
-        `:pullquote${line ? ` on line ${line} of the body` : ""} is not in a top-level paragraph. A pull quote is raised above its ` +
+        `${where(node, ":pullquote")} is not in a top-level paragraph. A pull quote is raised above its ` +
           "paragraph, so it cannot sit inside a list, a quote or a table.",
       );
     });

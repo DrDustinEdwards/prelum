@@ -3,6 +3,7 @@
 import { toString as hastToString } from "hast-util-to-string";
 import { visit } from "unist-util-visit";
 
+import { h } from "./render-blocks.mjs";
 import { EMBED_PROVIDERS } from "./render-embeds.mjs";
 import { LQIP_STYLE, srcsetUrls } from "./render-safe.mjs";
 import { isAllowedUrl } from "./render-url.mjs";
@@ -18,14 +19,6 @@ const REDUCED_MOTION = /prefers-reduced-motion:\s*reduce/;
 
 /** A source's `media`: a media query, nothing that could close the attribute or reach a URL. */
 const MEDIA_QUERY = /^[a-z0-9\s():,.-]+$/i;
-
-/** @param {string} tagName @param {Record<string, unknown>} properties @param {any[]} [children] @returns {import("hast").Element} */
-const el = (tagName, properties, children = []) => ({
-  type: "element",
-  tagName,
-  properties: /** @type {any} */ (properties),
-  children,
-});
 
 /** @param {any} node @param {string} name */
 const hasClass = (node, name) => [node?.properties?.className ?? []].flat().includes(name);
@@ -70,12 +63,12 @@ function showCredit(shown, parents, text) {
     box.tagName = "figure";
     box.properties = { className: ["image-figure"] };
   }
-  const credit = el("span", { className: ["figure-credit"] }, [{ type: "text", value: text }]);
+  const credit = h("span", { className: ["figure-credit"] }, [{ type: "text", value: text }]);
   let caption = box.children.find(
     (/** @type {any} */ c) => c.type === "element" && c.tagName === "figcaption",
   );
   if (!caption) {
-    caption = el("figcaption", {});
+    caption = h("figcaption", {});
     box.children.push(caption);
   }
   /** @type {any[]} */
@@ -110,11 +103,11 @@ function motionControl(animated, img, stills, sizes) {
   const src = srcsetUrls(webp?.srcSet ?? "")[0];
   if (!webp || !src) return animated;
   const { alt, width, height } = /** @type {Record<string, unknown>} */ (img.properties);
-  const still = el("picture", { className: ["motion-still"], style: "display:none" }, [
+  const still = h("picture", { className: ["motion-still"], style: "display:none" }, [
     ...stills
       .filter((s) => s !== webp)
-      .map((s) => el("source", { type: s.type, srcSet: s.srcSet, ...(sizes ? { sizes } : {}) })),
-    el("img", {
+      .map((s) => h("source", { type: s.type, srcSet: s.srcSet, ...(sizes ? { sizes } : {}) })),
+    h("img", {
       src,
       srcSet: webp.srcSet,
       ...(sizes ? { sizes } : {}),
@@ -125,11 +118,11 @@ function motionControl(animated, img, stills, sizes) {
       decoding: "async",
     }),
   ]);
-  const control = el("label", { className: ["motion-pause"] }, [
-    el("input", { type: "checkbox" }),
+  const control = h("label", { className: ["motion-pause"] }, [
+    h("input", { type: "checkbox" }),
     { type: "text", value: " Pause animation" },
   ]);
-  return el("span", { className: ["motion"] }, [animated, still, control]);
+  return h("span", { className: ["motion"] }, [animated, still, control]);
 }
 
 /**
@@ -249,9 +242,9 @@ export function rehypeImageSources(file, resolveImage, pending, imageProps, prio
       /** @type {import("hast").Element} */
       const picture =
         sources.length > 0
-          ? el("picture", {}, [
+          ? h("picture", {}, [
               ...sources.map((s) =>
-                el("source", {
+                h("source", {
                   type: s.type,
                   srcSet: s.srcSet,
                   ...(responsive.sizes ? { sizes: responsive.sizes } : {}),
@@ -262,7 +255,7 @@ export function rehypeImageSources(file, resolveImage, pending, imageProps, prio
             ])
           : node;
       const linked = wrappable
-        ? el("a", { className: ["image-link"], href: props?.href ?? src }, [picture])
+        ? h("a", { className: ["image-link"], href: props?.href ?? src }, [picture])
         : picture;
       const shown =
         stills.length > 0 && !themed && !inLink

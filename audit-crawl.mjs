@@ -1,4 +1,4 @@
-import { sitemapEntries } from "./sitemap.mjs";
+import { readSitemapTree } from "./sitemap.mjs";
 import { internalLinks, isRedirect, normalize, resolve, sameOrigin } from "./audit-read.mjs";
 
 /** @typedef {import("./audit.mjs").AuditPage} AuditPage */
@@ -13,6 +13,18 @@ const MAX_HOPS = 5;
  * @property {number} [maxPages] the most pages fetched in all, redirect hops and link checks included (200)
  * @property {string} [sitemapPath] where the sitemap is (`/sitemap.xml`); a sitemap index is followed one level
  */
+
+/** The CLIs' `--from`: a URL on `origin` is fetched from `from` (a preview) at `served(url)`. @param {string} origin @param {string} [from] */
+export function fetchFrom(origin, from) {
+  const served = (/** @type {string} */ url) => {
+    const parsed = new URL(url);
+    return from && parsed.origin === origin ? from + parsed.pathname + parsed.search : url;
+  };
+  /** @type {typeof fetch} */
+  const fetcher = (input, init) =>
+    fetch(served(input instanceof Request ? input.url : String(input)), init);
+  return { served, fetch: fetcher };
+}
 
 /**
  * Fetch a site the way an audit crawler does, for `auditPages`: every sitemap URL with `redirect: "manual"`, following up to
@@ -31,7 +43,12 @@ export async function crawlSite({
   maxPages = 200,
   sitemapPath = "/sitemap.xml",
 }) {
-  const entries = await readSitemap(fetcher, new URL(sitemapPath, origin).href, origin, true);
+  const entries = (
+    await readSitemapTree(
+      (url) => readSitemap(fetcher, url, origin),
+      new URL(sitemapPath, origin).href,
+    )
+  ).filter((entry) => sameOrigin(entry.loc, origin));
   const sitemap = [...new Set(entries.map((entry) => entry.loc))];
   /** @type {Record<string, string | null>} */
   const lastmods = {};
@@ -85,26 +102,17 @@ async function readRobots(fetcher, origin) {
   }
 }
 
-/** @param {typeof fetch} fetcher @param {string} url @param {string} origin @param {boolean} index @returns {Promise<Array<{ loc: string, lastmod: string | null }>>} */
-async function readSitemap(fetcher, url, origin, index) {
-  let xml;
+/** A same-origin sitemap's text, or "" when it is not on `origin` or does not load. @param {typeof fetch} fetcher @param {string} url @param {string} origin */
+async function readSitemap(fetcher, url, origin) {
+  if (!sameOrigin(url, origin)) return "";
   try {
     const response = await fetcher(url);
-    if (!response.ok) {
-      await response.body?.cancel();
-      return [];
-    }
-    xml = await response.text();
+    if (response.ok) return await response.text();
+    await response.body?.cancel();
   } catch {
-    return [];
+    // An unreachable sitemap lists nothing.
   }
-  const isIndex = /<sitemapindex\b/i.test(xml);
-  const entries = sitemapEntries(xml).filter((entry) => sameOrigin(entry.loc, origin));
-  if (!isIndex) return entries;
-  if (!index) return [];
-  const urls = [];
-  for (const entry of entries) urls.push(...(await readSitemap(fetcher, entry.loc, origin, false)));
-  return urls;
+  return "";
 }
 
 /** @param {typeof fetch} fetcher @param {string} url @returns {Promise<AuditPage>} */

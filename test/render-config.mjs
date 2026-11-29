@@ -5,7 +5,10 @@ import { readFileSync } from "node:fs";
 
 import { FAMILY_SITES } from "capsomer/behavior/family-footer";
 
+import assert from "node:assert/strict";
+
 import { createHighlight } from "../render-highlight.mjs";
+import { ContentError, render } from "../render.mjs";
 import { editorialPack } from "../render-packs.mjs";
 
 /** The media rules the fixtures stand in for: /media/<key> is an R2 object served at several widths. */
@@ -91,6 +94,17 @@ export const linkIcons = {
 
 /** The options a site configured like dustinedwards-info passes. */
 export const siteOptions = { packs, media, highlight, links, linkIcons };
+
+/** @param {string} body @param {import("../render.mjs").RenderOptions} [options] */
+export const core = (body, options = {}) =>
+  render({ file: "post.md", body, resolveImage, options });
+
+/** @param {string} body */
+export const site = (body) => core(body, siteOptions);
+
+/** @param {Promise<unknown>} promise @param {RegExp} message */
+export const refuses = (promise, message) =>
+  assert.rejects(promise, (error) => error instanceof ContentError && message.test(error.message));
 
 /** @param {string} name a file in test/fixtures/render, without .md */
 export function fixture(name) {

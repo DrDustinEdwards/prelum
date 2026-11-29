@@ -4,22 +4,11 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import test from "node:test";
 
-import { ContentError, render } from "../render.mjs";
 import { fitLinkIcon, linkIconType, lookupLinkIcon } from "../render-link-icons.mjs";
 import { editorialPack } from "../render-packs.mjs";
-import { resolveImage, siteOptions } from "./render-config.mjs";
+import { core, refuses, site } from "./render-config.mjs";
 import { escapeBibtex, toBibtex } from "../scholar.mjs";
 import { srtToVtt } from "../vtt.mjs";
-
-/** @param {string} body @param {object} [options] */
-const core = (body, options = {}) => render({ file: "post.md", body, resolveImage, options });
-
-/** @param {string} body */
-const site = (body) => core(body, siteOptions);
-
-/** @param {Promise<unknown>} promise @param {RegExp} message */
-const refuses = (promise, message) =>
-  assert.rejects(promise, (error) => error instanceof ContentError && message.test(error.message));
 
 test("pathological input under the byte cap is refused in a blink, as a ContentError", async () => {
   for (const body of [

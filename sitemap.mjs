@@ -1,6 +1,6 @@
 import { unescapeHtml } from "@dustinedwards/site-runtime/html";
 
-import { documentResponse, escapeXml, isoDay, feedDate } from "./xml.mjs";
+import { documentResponse, escapeXml, isoDay, isoTime } from "./xml.mjs";
 
 /** Google's and Bing's limit for one sitemap file: 50,000 URLs and 50 MiB uncompressed (https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap). */
 export const SITEMAP_MAX_URLS = 50_000;
@@ -47,7 +47,7 @@ export function sitemapDocument(entries, options = {}) {
   const { layout = "compact", lastmodFormat = "day", trailingNewline = true } = options;
   const lastmodOf = (/** @type {SitemapEntry} */ entry) => {
     if (entry.lastmod === null || entry.lastmod === undefined) return null;
-    return lastmodFormat === "day" ? isoDay(entry.lastmod) : datetime(entry.lastmod);
+    return lastmodFormat === "day" ? isoDay(entry.lastmod) : isoTime(entry.lastmod);
   };
 
   const imagesOf = (/** @type {SitemapEntry} */ entry) =>
@@ -131,19 +131,13 @@ export function sitemapIndexDocument(sitemaps, options = {}) {
         ? null
         : lastmodFormat === "day"
           ? isoDay(entry.lastmod)
-          : datetime(entry.lastmod);
+          : isoTime(entry.lastmod);
     return `  <sitemap><loc>${escapeXml(entry.loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</sitemap>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${rows.join("\n")}
 </sitemapindex>${trailingNewline ? "\n" : ""}`;
-}
-
-/** @param {Date | number | string} value */
-function datetime(value) {
-  const date = feedDate(value, null);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 /**
@@ -178,4 +172,21 @@ export function sitemapEntries(xml) {
       lastmod: /<lastmod>\s*([^<]*?)\s*<\/lastmod>/i.exec(match[1] ?? "")?.[1] || null,
     }))
     .filter((entry) => entry.loc !== "");
+}
+
+/**
+ * The `<url>` entries of the sitemap at `url`, an index followed one level, read one at a time; `read` gives "" for none.
+ * @param {(url: string) => Promise<string>} read
+ * @param {string} url
+ */
+export async function readSitemapTree(read, url) {
+  const isIndex = (/** @type {string} */ xml) => /<sitemapindex\b/i.test(xml);
+  const xml = await read(url);
+  if (!isIndex(xml)) return sitemapEntries(xml);
+  const entries = [];
+  for (const { loc } of sitemapEntries(xml)) {
+    const child = await read(loc);
+    if (!isIndex(child)) entries.push(...sitemapEntries(child));
+  }
+  return entries;
 }

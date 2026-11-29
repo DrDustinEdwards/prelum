@@ -1,3 +1,5 @@
+import { unescapeHtml } from "@dustinedwards/site-runtime/html";
+
 /** Silent reading speed for non-fiction in English, from Brysbaert's 2019 meta-analysis of 190 studies (238 words a minute). */
 const WORDS_PER_MINUTE = 238;
 
@@ -46,28 +48,6 @@ export function excerpt(text, max = 160) {
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
 }
 
-/** @type {Record<string, string>} */
-const NAMED_ENTITIES = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  ndash: "–",
-  mdash: "—",
-  hellip: "…",
-  lsquo: "‘",
-  rsquo: "’",
-  ldquo: "“",
-  rdquo: "”",
-  copy: "©",
-  reg: "®",
-  trade: "™",
-  middot: "·",
-  bull: "•",
-};
-
 // Block-level tags and `<br>` separate words; inline tags (`<b>`, `<a>`, `<code>`) sit inside them and add no space.
 const BLOCK_TAG =
   /<\/?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>/gi;
@@ -81,16 +61,13 @@ const BLOCK_TAG =
  * @returns {string}
  */
 export function htmlToText(html) {
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<a\b[^>]*\bclass="heading-anchor"[^>]*>[\s\S]*?<\/a\s*>/gi, " ")
-    .replace(BLOCK_TAG, " ")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (entity, decimal, hex, name) => {
-      if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
-      const code = decimal ? Number(decimal) : Number.parseInt(hex, 16);
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
-    })
+  return unescapeHtml(
+    html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<a\b[^>]*\bclass="heading-anchor"[^>]*>[\s\S]*?<\/a\s*>/gi, " ")
+      .replace(BLOCK_TAG, " ")
+      .replace(/<[^>]*>/g, ""),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -47,6 +47,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { annotation } from "../annotation.mjs";
+import { fetchFrom } from "../audit-crawl.mjs";
 import { crawlSite } from "../audit.mjs";
 import { NARROW, launch, loadTools, newContext } from "./chart-audit-browser.mjs";
 import { createAuditor } from "./chart-audit-run.mjs";
@@ -72,16 +73,9 @@ if (!values.origin) {
   );
   process.exit(2);
 }
-const origin = values.origin.replace(/\/$/, "");
-const from = values.from?.replace(/\/$/, "");
-const served = (/** @type {string} */ url) =>
-  from && url.startsWith(origin) ? from + url.slice(origin.length) : url;
-/** @type {typeof fetch} */
-const fetcher = (input, init) =>
-  fetch(
-    served(typeof input === "string" ? input : input instanceof URL ? input.href : input.url),
-    init,
-  );
+const origin = new URL(values.origin).origin;
+const from = values.from && new URL(values.from).origin;
+const { served, fetch: fetcher } = fetchFrom(origin, from);
 const budget = Number(values["chart-kb"]) * 1024;
 const frameSeverity = values["no-strict-frame"] ? "warning" : "error";
 const at = (/** @type {string} */ ref) => new URL(ref, `${origin}/`).href;

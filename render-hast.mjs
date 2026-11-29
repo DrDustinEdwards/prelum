@@ -1,23 +1,7 @@
-// The two hast node builders the chart and diagram renderers write their figures with, and the HTML reader the chart and the
-// Markdown copy build hast with.
+// The HTML reader the chart and the Markdown copy build hast with.
 
 import { h as hast, s } from "hastscript";
 import { Parser } from "htmlparser2";
-
-/**
- * @param {string} tagName
- * @param {Record<string, unknown>} properties
- * @param {unknown[]} children
- */
-export const h = (tagName, properties, children) => ({
-  type: "element",
-  tagName,
-  properties,
-  children,
-});
-
-/** @param {string} value */
-export const text = (value) => ({ type: "text", value });
 
 /**
  * HTML as a hast tree, the way `hast-util-from-html` builds it but read by htmlparser2 instead of parse5, whose spec-exact

@@ -12,6 +12,7 @@
 import { parseArgs } from "node:util";
 
 import { annotation } from "../annotation.mjs";
+import { fetchFrom } from "../audit-crawl.mjs";
 import { auditPages, crawlSite } from "../audit.mjs";
 import { auditIcons } from "../icons.mjs";
 
@@ -28,14 +29,9 @@ if (!values.origin) {
   );
   process.exit(2);
 }
-const origin = values.origin.replace(/\/$/, "");
-const from = values.from?.replace(/\/$/, "");
-/** @type {typeof fetch} */
-const viaFrom = (input, init) => {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  return fetch(from && url.startsWith(origin) ? from + url.slice(origin.length) : url, init);
-};
-const fetcher = from ? viaFrom : fetch;
+const origin = new URL(values.origin).origin;
+const from = values.from && new URL(values.from).origin;
+const { fetch: fetcher } = fetchFrom(origin, from);
 
 const home = await fetcher(`${origin}/`).catch((error) => error);
 if (!(home instanceof Response) || home.status >= 500) {
@@ -49,7 +45,7 @@ const { pages, sitemap, robots, lastmods } = await crawlSite({
   fetch: fetcher,
   maxPages: Number(values["max-pages"]),
 });
-const preview = new URL(from ?? origin).hostname.endsWith(".workers.dev");
+const preview = new URL(from || origin).hostname.endsWith(".workers.dev");
 const report = auditPages(pages, { origin, sitemap, robots, lastmods, preview });
 for (const finding of await auditIcons({ origin, fetch: fetcher })) {
   report.findings.push(finding);

@@ -1,3 +1,5 @@
+import { foldText } from "./slug.mjs";
+
 /** Reciprocal rank fusion constant. See fuse(). */
 export const RRF_K = 60;
 
@@ -104,9 +106,6 @@ export function staticSearchIndex(pages, { maxText = 4000 } = {}) {
   };
 }
 
-/** @param {string} s */
-const fold = (s) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
 /**
  * The query's words, folded. Anything that is not a letter or digit separates words.
  *
@@ -114,7 +113,7 @@ const fold = (s) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
  * @returns {string[]}
  */
 export function searchWords(query) {
-  return fold(String(query))
+  return foldText(String(query))
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 }
@@ -150,10 +149,10 @@ export function staticSearch(index, query, { limit = 50, snippet = 160 } = {}) {
   const results = [];
   for (const page of index.pages) {
     const fields = {
-      t: fold(page.t),
-      h: page.h.map(([, text]) => fold(text)),
-      s: fold(page.s),
-      x: fold(page.x),
+      t: foldText(page.t),
+      h: page.h.map(([, text]) => foldText(text)),
+      s: foldText(page.s),
+      x: foldText(page.x),
     };
     let score = 0;
     let every = true;

@@ -49,7 +49,7 @@ function llmsHeader(doc) {
   return [`# ${oneLine(doc.title)}`, ...(summary ? [`> ${summary}`] : []), ...(doc.intro ?? [])];
 }
 
-/** A line break becomes a space. @param {string} text */
+/** @param {string} text */
 const oneLine = (text) => text.replace(/\s*[\r\n]+\s*/g, " ");
 
 /**
@@ -128,6 +128,20 @@ export function llmsFullDocument(doc) {
 export function markdownPath(path) {
   const bare = path.replace(/\/+$/, "");
   return bare ? `${bare}.md` : "/index.md";
+}
+
+/** `markdownPath` read back: `/writing/post.md` is `/writing/post`, `/index.md` is `/`. @param {string} path */
+export const pageOfMarkdown = (path) => (path === "/index.md" ? "/" : path.slice(0, -3));
+
+/** A page's HTML with `Vary: Accept` and a `Link` naming its Markdown copy. @param {Response} response @param {string} origin no trailing slash @param {string} path */
+export function withMarkdownLink(response, origin, path) {
+  const out = new Response(response.body, response);
+  out.headers.append("Vary", "Accept");
+  out.headers.append(
+    "Link",
+    `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`,
+  );
+  return out;
 }
 
 /**
@@ -223,10 +237,7 @@ export function serveMarkdownCopies(fetch, { origin, skip = () => false }) {
       const source = /^Source: (\S+)$/m.exec(text)?.[1];
       const out = new Response(response.body, response);
       out.headers.set("Content-Type", "text/markdown; charset=utf-8");
-      out.headers.set(
-        "Link",
-        `<${source ?? `${base}${path === "/index.md" ? "/" : path.slice(0, -3)}`}>; rel="canonical"`,
-      );
+      out.headers.set("Link", `<${source ?? `${base}${pageOfMarkdown(path)}`}>; rel="canonical"`);
       return out;
     }
     if (
@@ -252,13 +263,7 @@ export function serveMarkdownCopies(fetch, { origin, skip = () => false }) {
       }
       void copy.body?.cancel();
     }
-    const out = new Response(response.body, response);
-    out.headers.append("Vary", "Accept");
-    out.headers.append(
-      "Link",
-      `<${base}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`,
-    );
-    return out;
+    return withMarkdownLink(response, base, path);
   };
   return /** @type {F} */ (/** @type {unknown} */ (wrapped));
 }
