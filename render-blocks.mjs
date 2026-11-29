@@ -14,11 +14,7 @@ export const where = (node, name) => {
   return `${name}${line ? ` on line ${line} of the body` : ""}`;
 };
 
-/**
- * A directive's attributes. A null or missing value is dropped: remark-directive cannot tell it from an absent attribute.
- * @param {any} node
- * @returns {Record<string, string>}
- */
+/** A directive's attributes; a null value is dropped, as no different from an absent one. @param {any} node @returns {Record<string, string>} */
 export const attrsOf = (node) =>
   Object.fromEntries(
     Object.entries(node.attributes ?? {}).filter(([, value]) => typeof value === "string"),

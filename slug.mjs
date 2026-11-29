@@ -2,11 +2,7 @@
 /** @type {Record<string, string>} */
 const FOLDED = { ß: "ss", ø: "o", æ: "ae", œ: "oe", đ: "d", ł: "l" };
 
-/**
- * Lower case with the accents taken off (café is cafe), the comparison form a slug and a search share.
- *
- * @param {string} text
- */
+/** Lower case with the accents taken off (café is cafe), as a slug and a search compare text. @param {string} text */
 export const foldText = (text) => text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**

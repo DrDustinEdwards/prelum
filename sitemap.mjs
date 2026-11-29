@@ -175,12 +175,9 @@ export function sitemapEntries(xml) {
 }
 
 /**
- * The `<url>` entries of the sitemap at `url`, a sitemap index followed one level (an index inside an index is left out). `read`
- * gives a sitemap's text from its address, "" when it has none; the sitemaps are read one at a time.
- *
+ * The `<url>` entries of the sitemap at `url`, an index followed one level, read one at a time; `read` gives "" for none.
  * @param {(url: string) => Promise<string>} read
  * @param {string} url
- * @returns {Promise<Array<{ loc: string, lastmod: string | null }>>}
  */
 export async function readSitemapTree(read, url) {
   const isIndex = (/** @type {string} */ xml) => /<sitemapindex\b/i.test(xml);

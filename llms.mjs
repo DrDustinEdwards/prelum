@@ -49,7 +49,7 @@ function llmsHeader(doc) {
   return [`# ${oneLine(doc.title)}`, ...(summary ? [`> ${summary}`] : []), ...(doc.intro ?? [])];
 }
 
-/** A line break becomes a space. @param {string} text */
+/** @param {string} text */
 const oneLine = (text) => text.replace(/\s*[\r\n]+\s*/g, " ");
 
 /**
@@ -130,21 +130,10 @@ export function markdownPath(path) {
   return bare ? `${bare}.md` : "/index.md";
 }
 
-/**
- * The page a `.md` path is the copy of, `markdownPath` read back: `/writing/post.md` is `/writing/post`, `/index.md` is `/`.
- *
- * @param {string} path
- */
+/** `markdownPath` read back: `/writing/post.md` is `/writing/post`, `/index.md` is `/`. @param {string} path */
 export const pageOfMarkdown = (path) => (path === "/index.md" ? "/" : path.slice(0, -3));
 
-/**
- * A page's HTML response with `Vary: Accept` and a `Link: rel="alternate"; type="text/markdown"` naming its copy, so an agent
- * can find it.
- *
- * @param {Response} response
- * @param {string} origin no trailing slash
- * @param {string} path
- */
+/** A page's HTML with `Vary: Accept` and a `Link` naming its Markdown copy. @param {Response} response @param {string} origin no trailing slash @param {string} path */
 export function withMarkdownLink(response, origin, path) {
   const out = new Response(response.body, response);
   out.headers.append("Vary", "Accept");

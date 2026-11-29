@@ -125,7 +125,7 @@ function figureWords(attrs) {
 }
 
 /**
- * Draws the model with Enarratio. The data is one row per x and series, keyed by "x", "series" and
+ * The data is one row per x and series, keyed by "x", "series" and
  * "value"; the author's column names go back on as the axis labels. Enarratio throws for anything it
  * cannot draw (too many series, a log of zero), and that reaches the build as a ContentError.
  *

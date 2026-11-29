@@ -6,29 +6,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { UPLOAD_HEADERS } from "@dustinedwards/site-runtime/headers";
 
-import {
-  DEFAULT_MAX_BYTES,
-  DEFAULT_MAX_DEPTH,
-  RENDER_VERSION,
-  ContentError,
-  render,
-} from "../render.mjs";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_DEPTH, RENDER_VERSION, render } from "../render.mjs";
 import { htmlHasMath } from "../render-math.mjs";
 import { render as renderNoMath } from "../render-nomath.mjs";
 import { linkIconResponse, lookupLinkIcon } from "../render-link-icons.mjs";
 import { isAllowedUrl } from "../render-url.mjs";
 import { editorialPack } from "../render-packs.mjs";
-import { fixture, highlight, media, resolveImage, siteOptions } from "./render-config.mjs";
-
-/** @param {string} body @param {import("../render.mjs").RenderOptions} [options] */
-const core = (body, options = {}) => render({ file: "post.md", body, resolveImage, options });
-
-/** @param {string} body */
-const site = (body) => core(body, siteOptions);
-
-/** @param {Promise<unknown>} promise @param {RegExp} message */
-const refuses = (promise, message) =>
-  assert.rejects(promise, (error) => error instanceof ContentError && message.test(error.message));
+import { core, fixture, highlight, media, refuses, resolveImage, site } from "./render-config.mjs";
 
 test("render returns the contract: a fragment, the outline, and what the page cites", async () => {
   const result = await site(fixture("prose"));

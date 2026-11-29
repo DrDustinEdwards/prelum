@@ -19,7 +19,7 @@ const SELECTION_LABEL = "Copy link to selection";
 let started = false;
 
 /**
- * Copies text to the clipboard. Wrapped in a promise because with no clipboard (an insecure context) the call throws before any promise
+ * Wrapped in a promise because with no clipboard (an insecure context) the call throws before any promise
  * exists, and every caller wants one failure path.
  *
  * @param {string} text

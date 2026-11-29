@@ -14,13 +14,7 @@ const MAX_HOPS = 5;
  * @property {string} [sitemapPath] where the sitemap is (`/sitemap.xml`); a sitemap index is followed one level
  */
 
-/**
- * The CLIs' `--from`: each URL on `origin` fetched from `from` instead (a preview), with the same path and query, while the
- * pages are still judged against `origin`. `served` is the address a URL is fetched at.
- *
- * @param {string} origin
- * @param {string} [from]
- */
+/** The CLIs' `--from`: a URL on `origin` is fetched from `from` (a preview) at `served(url)`. @param {string} origin @param {string} [from] */
 export function fetchFrom(origin, from) {
   const served = (/** @type {string} */ url) => {
     const parsed = new URL(url);
