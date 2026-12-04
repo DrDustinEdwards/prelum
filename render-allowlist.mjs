@@ -148,6 +148,7 @@ export const DEFAULT_ALLOWLIST = {
     "figure data-enarratio",
     "figure data-enarratio-orientation",
     "figure data-enarratio-series-field",
+    "figure data-enarratio-textured",
     "figure data-enarratio-x-scale",
     "g aria-hidden",
     "g data-enarratio-mark",
