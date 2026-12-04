@@ -119,5 +119,6 @@ export const FIXTURES = [
   "directives",
   "charts",
   "charts-zero",
+  "charts-grouped",
   "blocks",
 ];

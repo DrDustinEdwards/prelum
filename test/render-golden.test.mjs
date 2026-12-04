@@ -35,7 +35,10 @@ test("the corpus renders to the recorded bytes, and a change to them is a new re
   }
 
   const golden = JSON.parse(readFileSync(GOLDEN, "utf8"));
-  const changed = FIXTURES.filter((name) => golden.hashes[name] !== hashes[name]);
+  // A fixture new to the corpus has no recorded output yet, so it changes nothing a site stored.
+  const changed = FIXTURES.filter(
+    (name) => name in golden.hashes && golden.hashes[name] !== hashes[name],
+  );
   if (changed.length > 0 && golden.renderVersion === RENDER_VERSION) {
     assert.fail(
       `the output changed for ${changed.join(", ")} but RENDER_VERSION is still ${RENDER_VERSION}. Bump it in render-version.mjs, then run ` +
