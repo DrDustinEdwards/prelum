@@ -276,11 +276,20 @@ ${await outputsSection(version, elements.length + 1, priority)}
     videos: videos.map((v) => ({ url: v.url, width: v.width, height: v.height })),
     schema: [
       ...images
-        .map((i) => imageObject({ ...i, url: absoluteUrl(ORIGIN, i.src) }))
+        .map((i) =>
+          imageObject({
+            ...i,
+            url: absoluteUrl(ORIGIN, i.src),
+            creator: { name: "Dustin Edwards" },
+            license: "https://creativecommons.org/publicdomain/zero/1.0/",
+            acquireLicensePage: "https://dustinedwards.info/contact",
+          }),
+        )
         .filter((node) => node !== null),
       ...videos.map((v) =>
         videoObject({
           name: v.title,
+          description: `${v.title}. A short sample clip that shows how Prelum renders a video.`,
           thumbnailUrl: absoluteUrl(ORIGIN, v.poster ?? ""),
           uploadDate: "2026-10-31",
           contentUrl: absoluteUrl(ORIGIN, v.url),
