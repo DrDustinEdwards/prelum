@@ -36,9 +36,9 @@ jobs:
       pull-requests: write
       id-token: write
       checks: write
-    uses: DrDustinEdwards/devkit/.github/workflows/pr.yml@e20c18f6c773858720edbf0bdf1405ac677a334e # v0.70.1
+    uses: DrDustinEdwards/devkit/.github/workflows/pr.yml@5a13bb72b403ebb51008bbef0db0d7f4875149e9 # v0.71.0
     with:
       review: true
-      # No install here: Prelum's no-bloat report is a warning in ci.yml's check job (npm run bloat), and the specimen's
-      # Worker has no bundle budget, so pr.yml runs neither no-bloat nor worker-size.
+      # No install here: Prelum's no-bloat report is a warning in ci.yml's check job (npm run bloat), so pr.yml runs
+      # neither no-bloat nor the deploy install.
       node: false
