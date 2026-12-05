@@ -85,7 +85,9 @@ export function createAuditor(env) {
             add("error", "B28", `${name}: the SVG has role="${svg.role}", not role="img"`);
         continue;
       }
-      if (!unit.drawing) add("error", "B2", `${name}: no SVG with scripts off`);
+      // A table chart (Enarratio's `tableChart`) is drawn as its table: it has no SVG to find, and the table is checked below.
+      if (!unit.drawing && !(/^table\b/.test(unit.kind) && unit.table))
+        add("error", "B2", `${name}: no SVG with scripts off`);
       if (!unit.title) add("error", "B18", `${name}: no visible title`);
       if (!unit.finding) add("error", "B18", `${name}: no finding sentence in the HTML`);
       else if (unit.findingHidden)
