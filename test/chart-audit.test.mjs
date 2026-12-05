@@ -16,7 +16,7 @@ import { rolldown } from "rolldown";
 
 import { barChart } from "enarratio/lite";
 import { defaultTheme } from "enarratio/themes";
-import { baseStylesheet, sparkline, stylesheet, uptimeStrip } from "enarratio";
+import { baseStylesheet, sparkline, stylesheet, tableChart, uptimeStrip } from "enarratio";
 import { heatmap, pieChart } from "enarratio/plot";
 
 import { render } from "../render.mjs";
@@ -127,6 +127,24 @@ const site = {
           alt: "Cohort A kept more each month.",
           title: "Kept",
           source: { name: "the log" },
+        }),
+      ),
+      // A table chart is its table: no SVG to find with scripts off (B2), and the frame and source line it carries.
+      frame(
+        "handoffs",
+        tableChart({
+          data: [
+            { title: "Cut the rules", open: 3 },
+            { title: "Move the board", open: 1 },
+          ],
+          columns: [
+            { field: "title", label: "Handoff" },
+            { field: "open", label: "Open items" },
+          ],
+          title: "Open handoffs",
+          alt: "Two open handoffs: cut the rules has 3 items open, move the board 1.",
+          caption: "Counted from the handoffs.",
+          source: { name: "the handoffs" },
         }),
       ),
       `<table><caption>Uptime</caption><tr><th scope="row">API</th><td>99.9% ${uptimeStrip({ slots: ["up", "up", "down"], label: "API, last 3 hours", inline: true }).replace("<svg ", '<svg aria-hidden="true" ')}</td></tr></table>`,
