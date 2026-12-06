@@ -52,8 +52,7 @@ export function assertScan(file, body, maxDepth, limits) {
     // A container directive stays open until its bare `:::` line, so each unclosed opener adds a level that every later line is checked
     // against: a few thousand of them parse in quadratic time. Counted here, as quotes and lists are, so the parse never starts.
     if (/^ {0,3}:{3,}[A-Za-z]/.test(line)) directives += 1;
-    else if (/^ {0,3}:{3,}[ \t]*$/.test(line) && directives > 0)
-      directives -= 1;
+    else if (/^ {0,3}:{3,}[ \t]*$/.test(line) && directives > 0) directives -= 1;
     if (directives > maxDepth) {
       throw new ContentError(
         file,
@@ -68,13 +67,10 @@ export function assertScan(file, body, maxDepth, limits) {
       );
     }
     const indent = /^[ \t]*(?=(?:[-*+]|\d{1,9}[.)])[ \t])/.exec(line)?.[0];
-    const chained = new RegExp(
-      `^[ \\t]*(?:(?:[-*+]|\\d{1,9}[.)])[ \\t]+){${maxDepth + 1}}`,
-    ).test(line);
-    if (
-      chained ||
-      (indent && indent.replace(/\t/g, "    ").length > maxDepth * 4)
-    ) {
+    const chained = new RegExp(`^[ \\t]*(?:(?:[-*+]|\\d{1,9}[.)])[ \\t]+){${maxDepth + 1}}`).test(
+      line,
+    );
+    if (chained || (indent && indent.replace(/\t/g, "    ").length > maxDepth * 4)) {
       throw new ContentError(
         file,
         `markdown is nested more than ${maxDepth} levels deep at line ${lineNo} of the body`,
@@ -126,6 +122,5 @@ function assertDepth(tree, file, maxDepth) {
  * @param {number} maxDepth
  */
 export function remarkLimitDepth(file, maxDepth) {
-  return (/** @type {import("mdast").Root} */ tree) =>
-    assertDepth(tree, file, maxDepth);
+  return (/** @type {import("mdast").Root} */ tree) => assertDepth(tree, file, maxDepth);
 }
