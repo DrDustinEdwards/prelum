@@ -207,7 +207,7 @@
     "@shikijs/transformers": "4.6.0",
     "@types/hast": "3.0.5",
     "@types/mdast": "4.0.4",
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "axe-core": "4.14.1",
     "capsomer": "github:DrDustinEdwards/capsomer#v0.165.1",
     "enarratio": "0.17.3",
@@ -385,6 +385,10 @@
     "rehype-katex": {
       "katex": "$katex"
     }
+  },
+  "engines": {
+    "node": ">=24.14.1",
+    "npm": ">=11"
   },
   "allowScripts": {
     "puppeteer": true

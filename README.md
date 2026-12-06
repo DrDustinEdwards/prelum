@@ -8,6 +8,9 @@ A site installs `@dustinedwards/site-runtime` (0.143.0 or later) beside it, whic
 peer dependency: site-runtime is not on the npm registry, so npm cannot resolve a peer range for it and a lockfile update
 that moves both fails with ERESOLVE.
 
+Node: `engines` is a range (`node >=24.14.1`, `npm >=11`) because this is a library that sites on Node 24 and 26 install;
+`.nvmrc` pins the one version (26.13.1) that CI and releases run.
+
 Pure ES modules, Web-standard only, so the same file runs in a Worker and in Node. The helpers have no dependencies; the markdown pipeline
 needs the unified family, KaTeX, htmlparser2 and hastscript, which are optional peers: a site that only builds feeds installs none of them.
 
