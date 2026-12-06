@@ -30,11 +30,20 @@ test("feedDate: a number that is no time is the fallback, not an Invalid Date", 
 });
 
 test("BibTeX: the DOI is escaped, a key that would end the entry is refused, a hyphen stays unless digits flank it", () => {
-  const entry = toBibtex({ id: "k", title: "t", authors: [], doi: "10.1000/a%b" });
+  const entry = toBibtex({
+    id: "k",
+    title: "t",
+    authors: [],
+    doi: "10.1000/a%b",
+  });
   assert.match(entry, /doi = \{10\.1000\/a\\%b\}/);
   assert.match(entry, /url = \{https:\/\/doi\.org\/10\.1000\/a\\%b\}/);
   for (const id of ["a b", "a%b", "a,b", "a}b", "a{b", ""])
-    assert.throws(() => toBibtex({ id, title: "t", authors: [] }), /citation key/, id);
+    assert.throws(
+      () => toBibtex({ id, title: "t", authors: [] }),
+      /citation key/,
+      id,
+    );
   assert.equal(bibtexPages("see-also"), "see-also");
   assert.equal(bibtexPages("100-110"), "100--110");
   assert.equal(bibtexPages("100 – 110"), "100--110");
@@ -61,10 +70,17 @@ test("a fence closes only on a run with nothing after it, up to three spaces in"
 
 test("the scan keeps skipping a fence that a code line with an info string does not close", () => {
   const nest = ">".repeat(120);
-  const body = ["```", "```js", nest + " still code", "```", "after"].join("\n");
+  const body = ["```", "```js", nest + " still code", "```", "after"].join(
+    "\n",
+  );
   assert.doesNotThrow(() => assertScan("a.md", body, 100, DEFAULT_SCAN_LIMITS));
   assert.throws(() =>
-    assertScan("a.md", ["```", "```", nest].join("\n"), 100, DEFAULT_SCAN_LIMITS),
+    assertScan(
+      "a.md",
+      ["```", "```", nest].join("\n"),
+      100,
+      DEFAULT_SCAN_LIMITS,
+    ),
   );
 });
 
@@ -83,7 +99,13 @@ test("search: the snippet comes from the text that was searched, past a characte
   assert.ok(hit?.snippet.includes("needle"), hit?.snippet);
   assert.equal(staticSearch(index, "final").length, 1);
   const word = staticSearchIndex([
-    { url: "/s", title: "S", summary: "", headings: [], text: "Die Straße ist lang" },
+    {
+      url: "/s",
+      title: "S",
+      summary: "",
+      headings: [],
+      text: "Die Straße ist lang",
+    },
   ]);
   assert.equal(staticSearch(word, "strasse").length, 1);
 });
@@ -150,7 +172,10 @@ test("the sitemap dates a page whose path has accents", async () => {
     today: "2026-06-21",
   });
   assert.ok(Object.keys(record).length === 1, JSON.stringify(record));
-  assert.match(await readFile(join(dir, "sitemap.xml"), "utf8"), /<lastmod>2026-06-21<\/lastmod>/);
+  assert.match(
+    await readFile(join(dir, "sitemap.xml"), "utf8"),
+    /<lastmod>2026-06-21<\/lastmod>/,
+  );
 });
 
 test("the Link header of a Markdown copy names this site's page or nothing from the body", async () => {
@@ -165,7 +190,10 @@ test("the Link header of a Markdown copy names this site's page or nothing from 
     { origin: ORIGIN },
   );
   const response = await files(new Request(`${ORIGIN}/page.md`));
-  assert.equal(response.headers.get("Link"), `<${ORIGIN}/page>; rel="canonical"`);
+  assert.equal(
+    response.headers.get("Link"),
+    `<${ORIGIN}/page>; rel="canonical"`,
+  );
   const own = serveMarkdownCopies(
     async (/** @type {Request} */ _request) =>
       new Response(`Source: ${ORIGIN}/page/\n\n# Hi\n`, {
@@ -193,7 +221,9 @@ test("the crawl reads a page as HTML only when it says so", async () => {
       "/b": "text/html; charset=utf-8",
       "/c": "application/xhtml+xml",
     }[pathname];
-    return new Response("<p>x</p>", { headers: type ? { "content-type": type } : {} });
+    return new Response("<p>x</p>", {
+      headers: type ? { "content-type": type } : {},
+    });
   };
   const { pages } = await crawlSite({ origin: ORIGIN, fetch: fake });
   const read = Object.fromEntries(
@@ -209,6 +239,39 @@ test("a VideoObject with neither contentUrl nor embedUrl is a finding", () => {
     thumbnailUrl: "/t.png",
     uploadDate: "2026-01-01",
   };
-  assert.ok(jsonLdProblems(video).some((p) => /contentUrl or embedUrl/.test(p)));
-  assert.deepEqual(jsonLdProblems({ ...video, embedUrl: "https://www.youtube.com/embed/x" }), []);
+  assert.ok(
+    jsonLdProblems(video).some((p) => /contentUrl or embedUrl/.test(p)),
+  );
+  assert.deepEqual(
+    jsonLdProblems({ ...video, embedUrl: "https://www.youtube.com/embed/x" }),
+    [],
+  );
+});
+
+test("unclosed container directives are refused by the scan, in linear time", () => {
+  const unclosed = Array.from(
+    { length: 5000 },
+    (_, i) => `:::details{summary="x"}\npara ${i}\n`,
+  ).join("\n");
+  const started = performance.now();
+  assert.throws(
+    () => assertScan("a.md", unclosed, 100, DEFAULT_SCAN_LIMITS),
+    /levels deep/,
+  );
+  assert.ok(performance.now() - started < 1000);
+  const closed = Array.from(
+    { length: 5000 },
+    (_, i) => `:::details{summary="x"}\npara ${i}\n:::\n`,
+  ).join("\n");
+  assert.doesNotThrow(() =>
+    assertScan("a.md", closed, 100, DEFAULT_SCAN_LIMITS),
+  );
+  const nested = [
+    ...Array(50).fill(':::details{summary="x"}'),
+    "text",
+    ...Array(50).fill(":::"),
+  ].join("\n");
+  assert.doesNotThrow(() =>
+    assertScan("a.md", nested, 100, DEFAULT_SCAN_LIMITS),
+  );
 });
