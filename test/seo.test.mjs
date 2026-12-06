@@ -742,3 +742,26 @@ test("softwareApplication writes only what it is given, offers included", () => 
     },
   );
 });
+
+test("a newline in a name, policy line, path or note never starts a directive", () => {
+  const evil = "ok\nDisallow: /";
+  const ai = aiTxt({
+    origin: ORIGIN,
+    name: evil,
+    contact: evil,
+    policy: [evil],
+    disallow: ["/a\nAllow: /secret"],
+  });
+  const robots = robotsDocument({
+    origin: ORIGIN,
+    notes: [evil],
+    disallow: ["/a\nAllow: /secret"],
+  });
+  assert.equal(ai.split("\n").filter((l) => l === "Disallow: /").length, 0);
+  for (const text of [ai, robots]) {
+    const lines = text.split("\n");
+    assert.equal(lines.filter((l) => l === "Allow: /secret").length, 0);
+    const paths = lines.filter((l) => l.startsWith("Disallow: /a"));
+    assert.ok(paths.length > 0 && paths.every((l) => l === "Disallow: /a Allow: /secret"));
+  }
+});

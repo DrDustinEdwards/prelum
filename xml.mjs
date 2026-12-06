@@ -134,8 +134,8 @@ export function feedDate(value, fallback = new Date(0)) {
 export function absolutizeUrls(html, origin) {
   const rootRelative = (/** @type {string} */ url) => url.replace(/^(\s*)\/(?!\/)/, `$1${origin}/`);
   return String(html).replace(
-    // Comments and real tags only: `&lt;a href="/x"&gt;` in a code sample is text, and is left as written.
-    /<!--[\s\S]*?-->|<[a-z][^\s>/]*(?:"[^"]*"|'[^']*'|[^>"'])*>/gi,
+    // Comments and real tags only (the name is matched atomically, so an unterminated tag cannot backtrack): `&lt;a href="/x"&gt;` in a code sample is text, and is left as written.
+    /<!--[\s\S]*?-->|<[a-z](?=([^\s>/"']*))\1(?:"[^"]*"|'[^']*'|[^<>"'])*>/gi,
     (tag) =>
       tag.startsWith("<!--")
         ? tag

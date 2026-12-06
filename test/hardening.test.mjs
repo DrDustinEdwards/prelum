@@ -262,3 +262,18 @@ test("a link-icon host that could not be reached is not stored as having no icon
   });
   assert.deepEqual(put, ["none.example.com"]);
 });
+
+test("robots.txt rules with many stars match in linear time and by the standard's rules", async () => {
+  const { robotsAllows } = await import("../audit-read.mjs");
+  const deny = (/** @type {string} */ path, /** @type {string} */ url) =>
+    robotsAllows([{ allow: false, path }], url) === false;
+  const started = Date.now();
+  assert.equal(deny(`/${"*a".repeat(12)}b`, `/${"a".repeat(40)}`), false);
+  assert.ok(Date.now() - started < 200);
+  assert.ok(deny("/a", "/ab"));
+  assert.ok(!deny("/a$", "/ab"));
+  assert.ok(deny("/*.pdf$", "/x/y.pdf"));
+  assert.ok(!deny("/*.pdf$", "/x/y.pdfx"));
+  assert.ok(deny("/a*b", "/axxb/c"));
+  assert.ok(!deny("/a*b", "/axxc"));
+});

@@ -182,17 +182,42 @@ export function robotsGroup(text, agent) {
   return chosen.flatMap((group) => group.rules);
 }
 
+// A robots rule against a path: `*` matches any run, a trailing `$` anchors the end, and the rest is a prefix. Walks the
+// rule once with a single backtrack point, so a rule full of stars cannot take exponential time.
+/**
+ * @param {string} rule
+ * @param {string} path
+ */
+function robotsMatch(rule, path) {
+  const anchored = rule.endsWith("$");
+  const pattern = anchored ? rule.slice(0, -1) : rule;
+  let p = 0;
+  let i = 0;
+  let star = -1;
+  let mark = 0;
+  while (i < path.length) {
+    if (p < pattern.length && pattern[p] === "*") {
+      star = p++;
+      mark = i;
+    } else if (p < pattern.length && pattern[p] === path[i]) {
+      p++;
+      i++;
+    } else if (p === pattern.length && !anchored) {
+      return true;
+    } else if (star >= 0) {
+      p = star + 1;
+      i = ++mark;
+    } else return false;
+  }
+  while (pattern[p] === "*") p++;
+  return p === pattern.length;
+}
+
 /** Longest matching rule wins, and Allow wins a tie (RFC 9309 2.2.2). @param {Group} rules @param {string} path */
 export function robotsAllows(rules, path) {
   let best = { allow: true, length: -1 };
   for (const rule of rules) {
-    const pattern = new RegExp(
-      `^${rule.path
-        .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
-        .replace(/\*/g, ".*")
-        .replace(/\\\$$/, "$")}`,
-    );
-    if (!pattern.test(path)) continue;
+    if (!robotsMatch(rule.path, path)) continue;
     const length = rule.path.length;
     if (length > best.length || (length === best.length && rule.allow))
       best = { allow: rule.allow, length };

@@ -140,3 +140,10 @@ test("xml: KaTeX becomes its TeX with its own delimiter, trimmed and escaped as 
   assert.equal(mathToTex(unclosedAtEnd), unclosedAtEnd);
   assert.equal(mathToTex(`${noAnnotation}${katex("y")}`), `${noAnnotation}$y$`);
 });
+
+test("an unterminated tag takes linear time to absolutize, not quadratic", () => {
+  const started = Date.now();
+  absolutizeUrls(`<a${"x".repeat(80_000)}"`, "https://x.test");
+  absolutizeUrls("<a ".repeat(40_000), "https://x.test");
+  assert.ok(Date.now() - started < 1000);
+});
