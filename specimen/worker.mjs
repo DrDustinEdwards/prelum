@@ -25,6 +25,9 @@ const site = staticSite({
   siteName: "Prelum",
   headers: TDM_RESERVATION_HEADERS,
   preload: PAGE_PRELOADS.header,
+  // Every page leaves with no-transform, so the edge edits none and each keeps its ETag; the build writes the Web
+  // Analytics beacon and the Search for Agents lines into the pages itself (specimen/build.mjs).
+  untransformedPages: true,
 });
 
 // The page's Markdown copy (/index.md, or Accept: text/markdown), which `npm run specimen` writes with prelum-markdown

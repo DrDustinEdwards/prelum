@@ -78,12 +78,15 @@ test("the built site carries the index generated from the sources, names Prelum'
     for (const page of pages) {
       const html = readFileSync(join(out, page), "utf8");
       assert.doesNotMatch(html, /<meta[^>]+name="generator"/i, `${page} carries a generator tag`);
-      // A JSON-LD block is data, which no browser runs and the page policy does not cover.
+      // A JSON-LD block is data, which no browser runs and the page policy does not cover. The one outside script is
+      // the Web Analytics beacon, pinned by its hash, which the page writes because it leaves with no-transform.
       assert.doesNotMatch(
         html,
-        /<script(?![^>]*\ssrc="\/)(?![^>]*\stype="application\/ld\+json")/i,
+        /<script(?![^>]*\ssrc="\/)(?![^>]*\ssrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[a-f0-9]+" integrity="sha512-)(?![^>]*\stype="application\/ld\+json")/i,
         `${page} carries an inline or outside script`,
       );
+      assert.equal(html.match(/data-cf-beacon=/g)?.length, 1, `${page} has one beacon tag`);
+      assert.equal(html.match(/<meta name="agent:/g)?.length, 4, `${page} has the search lines`);
       assert.match(
         html,
         new RegExp(`<footer>[\\s\\S]*Release ${version.replace(/\./g, "\\.")}<`),

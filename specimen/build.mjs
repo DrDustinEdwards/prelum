@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { isMain, walkFiles } from "@dustinedwards/devkit/node";
 import { integrityHash } from "@dustinedwards/site-runtime/csp";
+import { cloudflareBeaconPinned, searchForAgentsMeta } from "@dustinedwards/site-runtime/page-tags";
 import { securityTxt } from "@dustinedwards/site-runtime/security-txt";
 import { familyFooterHtml } from "capsomer/behavior/family-footer";
 import { letterheadHtml } from "capsomer/behavior/site-header";
@@ -138,6 +139,25 @@ const SITE_GRAPH = [
 
 /** The `integrity` of the page's two scripts, from their built bytes. @typedef {{ theme: string, specimen: string }} Scripts */
 
+/** The Web Analytics site token for dustinedwards.info and its subdomains: public, it is in every page's beacon tag. */
+const WEB_ANALYTICS_TOKEN = "000167977dd94619889112c24865d522";
+
+/**
+ * What Cloudflare added to each page at the edge, written here instead: the Search for Agents lines and the Web
+ * Analytics beacon. Every page leaves the Worker with no-transform (specimen/worker.mjs), because either edit dropped
+ * the page's ETag and a repeat visit then downloaded the page again.
+ */
+const EDGE_TAGS = (() => {
+  const { crossOrigin, ...beacon } = cloudflareBeaconPinned(WEB_ANALYTICS_TOKEN);
+  const attributes = Object.entries({ ...beacon, crossorigin: crossOrigin })
+    .map(([name, value]) => `${name}="${escapeXml(value)}"`)
+    .join(" ");
+  const lines = searchForAgentsMeta(ORIGIN).map(
+    ({ name, content }) => `<meta name="${name}" content="${escapeXml(content)}">`,
+  );
+  return [...lines, `<script ${attributes}></script>`].join("\n");
+})();
+
 /**
  * The home page's head comes from Prelum's own headTags, card included, with its videos and the JSON-LD for its pictures and
  * videos; the 404 page has no address to claim.
@@ -163,6 +183,7 @@ ${ICON_LINKS}
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/katex/katex.min.css">
 <script src="/theme.js" integrity="${scripts.theme}" crossorigin="anonymous"></script>
+${EDGE_TAGS}
 </head>
 <body>
 ${HEADER}
