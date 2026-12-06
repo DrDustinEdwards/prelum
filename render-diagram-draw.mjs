@@ -83,10 +83,10 @@ const VIEWPORT = { width: 1200, height: 800, deviceScaleFactor: 1 };
 /**
  * @param {"light" | "dark"} theme
  * @param {Record<string, string>} colors one hex color per name in DIAGRAM_ROLE_NAMES
- * @returns {{ theme: string, themeVariables: Record<string, string | boolean>, htmlLabels: boolean,
+ * @returns {{ theme: string, look: string, themeVariables: Record<string, string | boolean>, htmlLabels: boolean,
  *   flowchart: { htmlLabels: boolean, padding: number, useMaxWidth: boolean }, sequence: Record<string, number | boolean> }}
  */
-function mermaidConfig(theme, colors) {
+export function mermaidConfig(theme, colors) {
   const missing = DIAGRAM_ROLE_NAMES.filter(
     (role) => !/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(colors[role] ?? ""),
   );
@@ -99,6 +99,10 @@ function mermaidConfig(theme, colors) {
   return {
     // "base" is the only built-in theme whose variables are fully overridable; every other one hardcodes part of its palette.
     theme: "base",
+    // Named, not left to Mermaid's default: the installed Mermaid's default look is "neo", which gives a sequence diagram a
+    // drop-shadow filter with a fixed #FFFFFF flood color, which a palette need not hold, so the audit below refused the
+    // drawing and a site's deploy failed on a post it had never seen.
+    look: "classic",
     themeVariables,
     // Labels as real text, never `<foreignObject>`: a foreignObject is not rendered at all through `<img>`, so every node
     // would come out blank on the page while looking correct standalone.
