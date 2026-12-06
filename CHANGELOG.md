@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.70.4
+
+### Patch Changes
+
+- `headTags` and `defineHead` use a page's `canonical` only when it is an absolute `http:` or `https:` URL with no user name or password. A protocol-relative value such as `//other.example/x`, a path or another scheme is ignored and the canonical is `origin` + `path`, in the canonical link, `og:url` and the JSON-LD address. `canonicalUrl` is exported. `package.json` gains `engines` (`node >=24.14.1`, `npm >=11`).
+- A page path that starts with two slashes stays on the site's origin in the canonical, `og:url` and JSON-LD `@id` (it became another host's address). `feedDate` gives the fallback for `NaN` and `Infinity`. `toBibtex` escapes the DOI and refuses a citation key with a space, `%`, comma or brace; `bibtexPages` changes only a hyphen with a digit on each side; `toRis` keeps every value on one line. The blank-line collapse and the render scan close a fence only as `source.mjs` does. `staticSearch` cuts its snippet from the text it searched, folds `ß ø æ œ đ ł` as `slugify` does, and `uniqueSlug` refuses a `max` with no room for its suffix. `sameOrigin` and the crawl accept an origin with a trailing slash. `recentSitemapUrls` throws for a sitemap index; `prelum-indexnow` follows one level and `recentEntryUrls` takes the entries. A sitemap `lastmod` is carried over only when it is a day, and a page with accents in its path is dated. A Markdown copy's `Link` header uses its `Source:` line only when it is an address on the site. The crawl reads a page as HTML only for `text/html` or `application/xhtml+xml`, and the audit reports a `VideoObject` with neither `contentUrl` nor `embedUrl`.
+- `aiTxt` and `robotsDocument` put every name, contact, policy line, path, sitemap and note on one line, so text from a site's content can no longer start a directive such as `Disallow: /`. `absolutizeUrls` and `robotsAllows` run in linear time on an unterminated tag or a rule full of stars; `robotsAllows` no longer builds a regular expression from the rule.
+- The render scan counts open container directives and refuses more than the depth limit before parsing. A source with thousands of unclosed `:::name` openers took 20 s to parse (each one adds a level every later line is checked against); it now fails in milliseconds with the line number.
+
 ## 0.70.3
 
 ### Patch Changes
