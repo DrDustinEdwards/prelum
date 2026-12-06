@@ -62,7 +62,8 @@ const TWITTER_ALT_LIMIT = 420;
  * @property {string} [socialTitle] `og:title` and `twitter:title`, where they differ from `title`
  * @property {string} [socialDescription]
  * @property {"website" | "article" | "book" | "profile"} [type]
- * @property {string} [canonical] an absolute URL, where it is not `origin` + `path`
+ * @property {string} [canonical] an absolute `http(s):` URL with no credentials, where it is not `origin` + `path`; anything
+ *   else (a path, `//host/x`, another scheme) is ignored. Another host is accepted: a syndicated page names its source
  * @property {string} [locale] e.g. `en_US`
  * @property {boolean} [noindex]
  * @property {ArticleFacts} [article] `article:*` tags; pass the same facts to the schema's `article` so the two agree
@@ -123,7 +124,6 @@ const FEED_TYPES = {
 export function headTags(input) {
   const {
     origin,
-    path,
     title,
     description,
     siteName,
@@ -132,9 +132,7 @@ export function headTags(input) {
     noindex,
     article,
   } = input;
-  const url =
-    input.canonical ??
-    absoluteUrl(origin, input.keepTrailingSlash ? sitePath(path) : withoutTrailingSlash(path));
+  const url = canonicalUrl(input);
   const image = typeof input.image === "string" ? { url: input.image } : input.image;
   const imageUrl = absoluteUrl(origin, image.url);
   const socialTitle = input.socialTitle ?? title;
@@ -275,6 +273,23 @@ export function shareCard(url, alt) {
 }
 
 /**
+ * `canonical` when it is an absolute `http:` or `https:` URL with no user name or password, else `origin` + `path`.
+ *
+ * @param {{ origin: string, path: string, canonical?: string, keepTrailingSlash?: boolean }} input
+ * @returns {string}
+ */
+export function canonicalUrl({ origin, path, canonical, keepTrailingSlash }) {
+  try {
+    const { username, password } = new URL(canonical ?? "");
+    if (/^https?:\/\/\S/i.test(canonical ?? "") && !username && !password)
+      return /** @type {string} */ (canonical);
+  } catch {
+    // Not a URL: the page's own address.
+  }
+  return absoluteUrl(origin, keepTrailingSlash ? sitePath(path) : withoutTrailingSlash(path));
+}
+
+/**
  * A path on `origin` made absolute; an absolute URL is kept as it is.
  *
  * @param {string} origin
@@ -382,12 +397,7 @@ export function defineHead(site) {
       feeds: [...(site.feeds ?? []), ...(feeds ?? [])],
     });
     if (page.noindex) return tags;
-    const url =
-      page.canonical ??
-      absoluteUrl(
-        site.origin,
-        page.keepTrailingSlash ? sitePath(page.path) : withoutTrailingSlash(page.path),
-      );
+    const url = canonicalUrl({ ...page, origin: site.origin });
     const name =
       fullTitle && site.suffix && page.title.endsWith(site.suffix)
         ? page.title.slice(0, -site.suffix.length)
