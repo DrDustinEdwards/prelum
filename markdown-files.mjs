@@ -81,13 +81,21 @@ export async function writeMarkdownCopies({ dir, origin, skip = () => false }) {
  * @returns {Promise<import("./lastmod.mjs").PageRecord>}
  */
 export async function writeSitemapLastmod({ dir, origin, previous, today, ignore }) {
+  // A sitemap writes a path percent-encoded (`/caf%C3%A9`); the copies and the record are keyed by the path as written.
+  const decoded = (/** @type {string} */ pathname) => {
+    try {
+      return decodeURIComponent(pathname);
+    } catch {
+      return pathname;
+    }
+  };
   const base = origin.replace(/\/$/, "");
   const day = today ?? new Date().toISOString().slice(0, 10);
   const sitemap = await readFile(join(dir, "sitemap.xml"), "utf8");
   /** @type {Array<[string, string]>} */
   const pages = [];
   for (const loc of sitemapLocs(sitemap)) {
-    const path = new URL(loc, base).pathname;
+    const path = decoded(new URL(loc, base).pathname);
     const copy = await readFile(join(dir, markdownPath(path).slice(1)), "utf8").catch(() => null);
     if (copy !== null) pages.push([path, copy]);
   }
@@ -97,7 +105,7 @@ export async function writeSitemapLastmod({ dir, origin, previous, today, ignore
   const written = sitemap.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
     const loc = /<loc>([^<]*)<\/loc>/.exec(block)?.[1];
     if (loc === undefined) return block;
-    const entry = record[new URL(unescapeXml(loc), base).pathname];
+    const entry = record[decoded(new URL(unescapeXml(loc), base).pathname)];
     const bare = block.replace(/\s*<lastmod>[^<]*<\/lastmod>/, "");
     return entry
       ? bare.replace(/(<loc>[^<]*<\/loc>)(\s*)/, `$1$2<lastmod>${entry.lastmod}</lastmod>$2`)

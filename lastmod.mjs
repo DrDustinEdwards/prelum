@@ -28,7 +28,12 @@ export function pageDates(pages, previous, today, options = {}) {
     for (const part of options.ignore ?? []) if (part) text = text.replaceAll(part, "");
     const hash = createHash("sha256").update(text).digest("hex");
     const before = previous?.[path];
-    record[path] = { hash, lastmod: before && before.hash === hash ? before.lastmod : today };
+    // A date from the earlier record is kept only when it is a day: the sitemap writes it as it is.
+    const kept = before && before.hash === hash && /^\d{4}-\d{2}-\d{2}$/.test(before.lastmod);
+    record[path] = {
+      hash,
+      lastmod: kept ? /** @type {{ lastmod: string }} */ (before).lastmod : today,
+    };
   }
   return record;
 }

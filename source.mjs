@@ -70,8 +70,8 @@ export function chartBlock({ type, x, y, title = "", alt, caption = "", csv }) {
 }
 
 /** A fence closes on a run of its own character at least as long, and nothing after it. @param {string} line @param {string} fence */
-function closes(line, fence) {
-  const run = /^(`{3,}|~{3,})\s*$/.exec(line)?.[1];
+export function closes(line, fence) {
+  const run = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line)?.[1];
   return Boolean(run && run[0] === fence[0] && run.length >= fence.length);
 }
 

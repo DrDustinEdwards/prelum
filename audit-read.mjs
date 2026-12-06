@@ -78,7 +78,9 @@ export function resolve(href, base) {
 /** @param {string} url @param {string} origin */
 export function sameOrigin(url, origin) {
   const resolved = resolve(url, origin);
-  return resolved !== null && new URL(resolved).origin === origin;
+  // `origin` as a caller writes it may end in a slash; a URL's origin never does.
+  const bare = resolve("/", origin);
+  return resolved !== null && bare !== null && new URL(resolved).origin === new URL(bare).origin;
 }
 
 /**
@@ -93,7 +95,7 @@ export function internalLinks(html, base, origin) {
     if (!href || href.startsWith("#") || /^(mailto|tel|javascript|data):/i.test(href)) continue;
     if (rel && /(^|\s)nofollow(\s|$)/i.test(rel)) continue;
     const url = resolve(href, base);
-    if (url && new URL(url).origin === origin && !urls.includes(url)) urls.push(url);
+    if (url && sameOrigin(url, origin) && !urls.includes(url)) urls.push(url);
   }
   return urls;
 }
@@ -256,6 +258,7 @@ export function jsonLdProblems(data) {
     }
     if (types.includes("VideoObject")) {
       const missing = ["name", "thumbnailUrl", "uploadDate"].filter((key) => !record[key]);
+      if (!record.contentUrl && !record.embedUrl) missing.push("contentUrl or embedUrl");
       if (missing.length > 0) problems.push(`a VideoObject lacks ${missing.join(", ")}`);
     }
     if (types.includes("Dataset")) {

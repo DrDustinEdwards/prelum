@@ -3,7 +3,12 @@
 const FOLDED = { ß: "ss", ø: "o", æ: "ae", œ: "oe", đ: "d", ł: "l" };
 
 /** Lower case with the accents taken off (café is cafe), as a slug and a search compare text. @param {string} text */
-export const foldText = (text) => text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const foldText = (text) =>
+  text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[ßøæœđł]/g, (letter) => FOLDED[letter] ?? letter);
 
 /**
  * One slug rule for every site: accents folded to their base letter (café → cafe), every run of anything else that is
@@ -14,9 +19,9 @@ export const foldText = (text) => text.normalize("NFKD").replace(/[̀-ͯ]/g, "")
  * @param {{ max?: number }} [options]
  * @returns {string}
  */
-export function slugify(text, { max = Infinity } = {}) {
+export function slugify(text, { max: wanted = Infinity } = {}) {
+  const max = Math.max(0, wanted);
   const slug = foldText(String(text))
-    .replace(/[ßøæœđł]/g, (letter) => FOLDED[letter])
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   if (slug.length <= max) return slug;
@@ -74,6 +79,11 @@ function randomSuffix() {
  * @param {number} max
  */
 function withSuffix(base, suffix, max) {
+  // One base character, the hyphen and the suffix are the least that fit.
+  if (max < suffix.length + 2)
+    throw new RangeError(
+      `uniqueSlug: max ${max} leaves no room for a base, a hyphen and ${suffix.length} suffix characters`,
+    );
   return `${slugify(base, { max: max - suffix.length - 1 }) || "x"}-${suffix}`;
 }
 

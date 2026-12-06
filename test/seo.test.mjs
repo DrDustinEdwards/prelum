@@ -765,3 +765,34 @@ test("a newline in a name, policy line, path or note never starts a directive", 
     assert.ok(paths.length > 0 && paths.every((l) => l === "Disallow: /a Allow: /secret"));
   }
 });
+
+test("a page path that starts with two slashes stays on the origin in every URL it feeds", () => {
+  for (const keepTrailingSlash of [false, true]) {
+    const tags = headTags({
+      origin: ORIGIN,
+      path: "//evil.example/a/",
+      keepTrailingSlash,
+      title: "T",
+      description: "D",
+      image: "/card.png",
+    });
+    const urls = (JSON.stringify(tags).match(/https?:\/\/[^"\\]+/g) ?? []).filter(
+      (url) => !url.startsWith("https://schema.org"),
+    );
+    assert.ok(urls.length > 0);
+    for (const url of urls) assert.ok(url.startsWith(ORIGIN), `${keepTrailingSlash}: ${url}`);
+    assert.ok(urls.includes(`${ORIGIN}/evil.example/a${keepTrailingSlash ? "/" : ""}`));
+  }
+  const page = defineHead({
+    origin: ORIGIN,
+    siteName: "S",
+    image: "/card.png",
+    sections: { "/blog": "Blog" },
+  })({
+    path: "//evil.example/a",
+    title: "T",
+    description: "D",
+  });
+  for (const url of JSON.stringify(page).match(/https?:\/\/[^"\\]+/g) ?? [])
+    assert.ok(url.startsWith(ORIGIN) || url.startsWith("https://schema.org"), url);
+});

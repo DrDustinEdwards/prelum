@@ -6,6 +6,7 @@ import { gfmToMarkdown } from "mdast-util-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
 
 import { fromHtml } from "./render-hast.mjs";
+import { closes } from "./source.mjs";
 
 /** @typedef {import("hast").Root | import("hast").Element} Parent */
 
@@ -202,7 +203,7 @@ function collapseBlankLines(markdown) {
   for (const line of markdown.split("\n")) {
     const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = "";
+      if (closes(line, fence)) fence = "";
     } else if (marker) {
       fence = marker;
     }

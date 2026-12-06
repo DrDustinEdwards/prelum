@@ -1,5 +1,26 @@
 import { foldText } from "./slug.mjs";
 
+/**
+ * `foldText` of a text with, for each folded character, where it came from in the text. Folding changes lengths (`ﬁ` is `fi`,
+ * `…` is `...`), so a position found in the folded text is read back through this before the original is sliced.
+ *
+ * @param {string} text
+ * @returns {{ folded: string, from: number[] }}
+ */
+function foldWithOrigins(text) {
+  let folded = "";
+  /** @type {number[]} */
+  const from = [];
+  let at = 0;
+  for (const char of text) {
+    const piece = foldText(char);
+    folded += piece;
+    for (let i = 0; i < piece.length; i++) from.push(at);
+    at += char.length;
+  }
+  return { folded, from };
+}
+
 /** Reciprocal rank fusion constant. See fuse(). */
 export const RRF_K = 60;
 
@@ -148,11 +169,12 @@ export function staticSearch(index, query, { limit = 50, snippet = 160 } = {}) {
   /** @type {StaticSearchResult[]} */
   const results = [];
   for (const page of index.pages) {
+    const folded = foldWithOrigins(page.x);
     const fields = {
       t: foldText(page.t),
       h: page.h.map(([, text]) => foldText(text)),
       s: foldText(page.s),
-      x: foldText(page.x),
+      x: folded.folded,
     };
     let score = 0;
     let every = true;
@@ -186,7 +208,8 @@ export function staticSearch(index, query, { limit = 50, snippet = 160 } = {}) {
     });
     const at = patterns.map((re) => fields.x.search(re)).filter((n) => n >= 0);
     const first = at.length ? Math.min(...at) : -1;
-    const start = first < 0 ? 0 : Math.max(0, first - Math.floor(snippet / 3));
+    const origin = first < 0 ? 0 : (folded.from[first] ?? 0);
+    const start = Math.max(0, origin - Math.floor(snippet / 3));
     let text = page.x.slice(start, start + snippet);
     if (start > 0) text = `…${text.replace(/^\S*\s/, "")}`;
     if (start + snippet < page.x.length) text = `${text.replace(/\s\S*$/, "")}…`;
