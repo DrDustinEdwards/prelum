@@ -15,7 +15,7 @@
     "not_found_handling": "404-page",
   },
   "routes": [{ "pattern": "prelum.dustinedwards.info", "custom_domain": true }],
-  // At most 60 violation reports a minute from one address reach the log (the CSP_REPORT_RATE_LIMIT binding below); the rest still get 204.
+  // At most 20 violation reports a minute from one address reach the log (specimen/worker.mjs); the rest still get 204.
   // namespace_id is this site's own: sites sharing one share counters.
   "ratelimits": [
     {
