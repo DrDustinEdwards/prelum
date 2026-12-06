@@ -134,7 +134,7 @@ export function headTags(input) {
   } = input;
   const url =
     input.canonical ??
-    absoluteUrl(origin, input.keepTrailingSlash ? path : withoutTrailingSlash(path));
+    absoluteUrl(origin, input.keepTrailingSlash ? sitePath(path) : withoutTrailingSlash(path));
   const image = typeof input.image === "string" ? { url: input.image } : input.image;
   const imageUrl = absoluteUrl(origin, image.url);
   const socialTitle = input.socialTitle ?? title;
@@ -242,11 +242,21 @@ export function articleDates(article) {
   return { published, modified: isoTime(article.modified) ?? published };
 }
 
+/**
+ * A page path as a path on the site: an absolute URL is kept, and leading slashes collapse to one, so `//evil.example/a`
+ * stays on the origin as `/evil.example/a` instead of becoming another host's address.
+ *
+ * @param {string} path
+ */
+function sitePath(path) {
+  return /^https?:\/\//.test(path) ? path : path.replace(/^\/{2,}/, "/");
+}
+
 /** `/about/` is `/about`; `/` and an absolute URL are kept. @param {string} path */
 function withoutTrailingSlash(path) {
-  if (/^https?:\/\//.test(path)) return path;
-  if (path.startsWith("//")) return `https:${path}`;
-  const bare = path.replace(/\/+(?=$|[?#])/, "");
+  const clean = sitePath(path);
+  if (/^https?:\/\//.test(clean)) return clean;
+  const bare = clean.replace(/\/+(?=$|[?#])/, "");
   return bare === "" || /^[?#]/.test(bare) ? `/${bare}` : bare;
 }
 
@@ -348,7 +358,7 @@ export function headHtml(tags) {
  */
 export function defineHead(site) {
   return ({ fullTitle: whole, image, imageAlt, feeds, pageType, breadcrumbs, ...input }) => {
-    const path = input.keepTrailingSlash ? input.path : withoutTrailingSlash(input.path);
+    const path = input.keepTrailingSlash ? sitePath(input.path) : withoutTrailingSlash(input.path);
     const fullTitle = whole ?? (site.wholeHomeTitle && path === "/" ? true : undefined);
     const description = input.description ?? site.description ?? "";
     const page = { ...input, path, description };
@@ -376,7 +386,7 @@ export function defineHead(site) {
       page.canonical ??
       absoluteUrl(
         site.origin,
-        page.keepTrailingSlash ? page.path : withoutTrailingSlash(page.path),
+        page.keepTrailingSlash ? sitePath(page.path) : withoutTrailingSlash(page.path),
       );
     const name =
       fullTitle && site.suffix && page.title.endsWith(site.suffix)

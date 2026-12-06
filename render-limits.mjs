@@ -2,6 +2,7 @@
 // that parse in quadratic time.
 
 import { ContentError } from "./render-error.mjs";
+import { closes } from "./source.mjs";
 
 /** A source over this is refused before it is parsed: a 200,000-character bracket run took 2.8 s, which a Worker cannot be sent. */
 export const DEFAULT_MAX_BYTES = 512 * 1024;
@@ -36,7 +37,7 @@ export function assertScan(file, body, maxDepth, limits) {
     lineNo += 1;
     const open = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
-      if (open && open[0] === fence[0] && open.length >= fence.length) fence = "";
+      if (closes(line, fence)) fence = "";
       continue;
     }
     if (open) {

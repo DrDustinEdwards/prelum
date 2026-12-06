@@ -127,7 +127,11 @@ async function fetchPage(fetcher, url) {
     /** @type {AuditPage} */
     const page = { url, status: response.status, headers };
     if (headers.location) page.location = headers.location;
-    if (response.status === 200 && /html/i.test(headers["content-type"] ?? "text/html"))
+    // A page with no Content-Type is not known to be HTML: only text/html and application/xhtml+xml are read as pages.
+    if (
+      response.status === 200 &&
+      /^(?:text\/html|application\/xhtml\+xml)\b/i.test(headers["content-type"] ?? "")
+    )
       page.html = await response.text();
     else await response.body?.cancel();
     return page;

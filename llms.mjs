@@ -234,7 +234,18 @@ export function serveMarkdownCopies(fetch, { origin, skip = () => false }) {
           ? await fetch(new Request(request, { method: "GET" }), ...rest)
           : response.clone();
       const text = await full.text();
-      const source = /^Source: (\S+)$/m.exec(text)?.[1];
+      // The `Source:` line is the page's address only when it is an http(s) address on this site; anything else could add links to the header.
+      const claimed = /^Source: (\S+)$/m.exec(text)?.[1];
+      const source = (() => {
+        try {
+          const url = new URL(claimed ?? "");
+          return /^https?:$/.test(url.protocol) && url.origin === new URL(base).origin
+            ? url.href
+            : undefined;
+        } catch {
+          return undefined;
+        }
+      })();
       const out = new Response(response.body, response);
       out.headers.set("Content-Type", "text/markdown; charset=utf-8");
       out.headers.set("Link", `<${source ?? `${base}${pageOfMarkdown(path)}`}>; rel="canonical"`);

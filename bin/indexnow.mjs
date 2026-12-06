@@ -7,10 +7,12 @@
 // /<key>.txt, a static file whose whole body is the key. Never fails the deploy: a refused or failed submission is a
 // warning, since a missed ping only means the engines find the pages on their own schedule.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { recentSitemapUrls, submitIndexNow } from "../indexnow.mjs";
+import { recentEntryUrls, submitIndexNow } from "../indexnow.mjs";
+import { readSitemapTree } from "../sitemap.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -27,7 +29,15 @@ if (!values.origin || !values.key || !values.sitemap) {
   process.exit(2);
 }
 const origin = values.origin.replace(/\/$/, "");
-const urls = recentSitemapUrls(readFileSync(values.sitemap, "utf8"), { days: Number(values.days) });
+// A sitemap index is followed one level; each child is the file of that name beside the index.
+const sitemapDir = dirname(values.sitemap);
+const readLocal = async (/** @type {string} */ url) => {
+  const file = url === values.sitemap ? url : join(sitemapDir, basename(new URL(url).pathname));
+  return existsSync(file) ? readFileSync(file, "utf8") : "";
+};
+const urls = recentEntryUrls(await readSitemapTree(readLocal, values.sitemap), {
+  days: Number(values.days),
+});
 if (urls.length === 0) console.log("prelum-indexnow: no page changed; nothing sent.");
 else if (await submitIndexNow({ origin, key: values.key, urls }))
   console.log(`prelum-indexnow: sent ${urls.length} URL(s) to IndexNow.`);

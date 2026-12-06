@@ -111,7 +111,10 @@ export function isoTime(value) {
 export function feedDate(value, fallback = new Date(0)) {
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? (fallback ?? new Date(NaN)) : value;
-  if (typeof value === "number") return new Date(value);
+  if (typeof value === "number") {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? (fallback ?? date) : date;
+  }
   if (typeof value === "string" && value !== "") {
     // No zone means UTC, wherever the build runs; an offset is honored with or without the `T`.
     const iso = value.replace(" ", "T");

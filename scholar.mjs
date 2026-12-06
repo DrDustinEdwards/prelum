@@ -65,13 +65,13 @@ const BIBTEX_TYPES = {
 };
 
 /**
- * A page range as BibTeX writes it: a hyphen or dash between two numbers becomes `--`, every one of them. An article
- * number or a single page is left as given.
+ * A page range as BibTeX writes it: a hyphen or dash with a digit on each side becomes `--`, every one of them. An article
+ * number, a single page and a hyphenated word are left as given.
  *
  * @param {string | number | null | undefined} value
  */
 export function bibtexPages(value) {
-  return escapeBibtex(value).replace(/\s*[-\u2010-\u2015]+\s*/g, "--");
+  return escapeBibtex(value).replace(/(?<=\d)\s*[-\u2010-\u2015]+\s*(?=\d)/g, "--");
 }
 
 /**
@@ -89,6 +89,10 @@ export function toBibtex(work, options = {}) {
     `  ${key} = {${value}},`;
   const protect = (/** @type {string} */ escaped) =>
     options.protect ? escaped.replace(options.protect, "{$1}") : escaped;
+  if (/[\s%,{}]/.test(String(work.id)) || work.id === "")
+    throw new Error(
+      `toBibtex: the citation key ${JSON.stringify(work.id)} holds a space, %, comma or brace`,
+    );
   const lines = [`@${type}{${work.id},`];
   lines.push(field("title", protect(escapeBibtex(work.title))));
   lines.push(
@@ -102,13 +106,13 @@ export function toBibtex(work, options = {}) {
       field(type === "incollection" ? "booktitle" : "journal", protect(escapeBibtex(work.journal))),
     );
   }
-  if (work.year) lines.push(field("year", String(work.year)));
+  if (work.year) lines.push(field("year", escapeBibtex(String(work.year))));
   if (work.volume) lines.push(field("volume", escapeBibtex(work.volume)));
   if (work.issue) lines.push(field("number", escapeBibtex(work.issue)));
   if (work.pages) lines.push(field("pages", bibtexPages(work.pages)));
   if (work.doi) {
-    lines.push(field("doi", work.doi));
-    lines.push(field("url", `https://doi.org/${work.doi}`));
+    lines.push(field("doi", escapeBibtex(work.doi)));
+    lines.push(field("url", `https://doi.org/${escapeBibtex(work.doi)}`));
   }
   lines.push("}");
   return lines.join("\n");
@@ -158,7 +162,8 @@ export function toRis(work, options = {}) {
     rows.push(["UR", `https://doi.org/${work.doi}`]);
   }
   rows.push(["ER", ""]);
-  return rows.map(([tag, value]) => `${tag}  - ${value}`).join("\n");
+  // A newline inside a value would start a tag of its own, so each value is one line.
+  return rows.map(([tag, value]) => `${tag}  - ${value.replace(/[\r\n]+/g, " ")}`).join("\n");
 }
 
 // The genre and the KEV format it belongs to (ANSI/NISO Z39.88-2004, the OpenURL standard's journal and book formats):

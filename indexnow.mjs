@@ -110,8 +110,22 @@ export function keyFileResponse(key, headers) {
  * @param {{ days?: number, now?: Date }} [options]
  * @returns {string[]}
  */
-export function recentSitemapUrls(xml, { days = 2, now = new Date() } = {}) {
-  const entries = /<sitemapindex\b/i.test(xml) ? [] : sitemapEntries(xml);
+export function recentSitemapUrls(xml, options = {}) {
+  if (/<sitemapindex\b/i.test(xml))
+    throw new Error(
+      "recentSitemapUrls: this is a sitemap index; read its children (readSitemapTree) and pass the entries to recentEntryUrls",
+    );
+  return recentEntryUrls(sitemapEntries(xml), options);
+}
+
+/**
+ * `recentSitemapUrls` for entries already read, such as the whole tree of a sitemap index from `readSitemapTree`.
+ *
+ * @param {Array<{ loc: string, lastmod: string | null }>} entries
+ * @param {{ days?: number, now?: Date }} [options]
+ * @returns {string[]}
+ */
+export function recentEntryUrls(entries, { days = 2, now = new Date() } = {}) {
   const dated = entries.some((entry) => entry.lastmod);
   const since = now.getTime() - days * 86_400_000;
   return entries
