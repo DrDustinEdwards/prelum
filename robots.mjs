@@ -64,15 +64,15 @@ export function robotsDocument(input) {
     `User-agent: ${agent}`,
     `Content-Signal: ${contentSignal}`,
     "Allow: /",
-    ...disallow.map((path) => `Disallow: ${path}`),
+    ...disallow.map((path) => `Disallow: ${oneLine(path)}`),
     "",
   ];
   return [
     ...group("*"),
     ...allowBots.flatMap(group),
     ...denyBots.flatMap((agent) => [`User-agent: ${agent}`, "Disallow: /", ""]),
-    ...sitemaps.map((url) => `Sitemap: ${url}`),
-    ...notes.map((note) => `# ${note}`),
+    ...sitemaps.map((url) => `Sitemap: ${oneLine(url)}`),
+    ...notes.map((note) => `# ${oneLine(note)}`),
     "",
   ].join("\n");
 }
@@ -103,6 +103,12 @@ export function privateRobotsResponse() {
  */
 export const TDM_RESERVATION_HEADERS = { "tdm-reservation": "1" };
 
+// A value on one line: a newline in edited or site-supplied text would start a directive of its own.
+const oneLine = (/** @type {unknown} */ text) =>
+  String(text)
+    .replace(/\s*[\r\n]+\s*/g, " ")
+    .trim();
+
 /**
  * @typedef {object} AiTxtInput
  * @property {string} origin the production origin
@@ -126,21 +132,24 @@ export function aiTxt({ origin, name, contact, disallow = [], policy }) {
     "Training data: rights reserved (TDMRep tdm-reservation: 1). Ask for a license at the address below.",
   ];
   return [
-    `# ai.txt: AI usage policy for ${name} (${origin})`,
+    `# ai.txt: AI usage policy for ${oneLine(name)} (${oneLine(origin)})`,
     "# The same policy as /robots.txt and the TDMRep tdm-reservation header.",
     "",
-    ...wording.map((line) => (line.startsWith("#") ? line : `# ${line}`.trimEnd())),
+    ...wording.map((raw) => {
+      const line = oneLine(raw);
+      return line.startsWith("#") ? line : `# ${line}`.trimEnd();
+    }),
     "",
     "User-agent: *",
     "Allow: /",
-    ...disallow.map((path) => `Disallow: ${path}`),
+    ...disallow.map((path) => `Disallow: ${oneLine(path)}`),
     "",
     "# Training data: rights reserved. Licensing:",
-    `# ${contact}`,
+    `# ${oneLine(contact)}`,
     "Training: disallow",
     "",
-    `Sitemap: ${origin}/sitemap.xml`,
-    `Content-index: ${origin}/llms.txt`,
+    `Sitemap: ${oneLine(origin)}/sitemap.xml`,
+    `Content-index: ${oneLine(origin)}/llms.txt`,
     "",
   ].join("\n");
 }

@@ -140,3 +140,24 @@ test("xml: KaTeX becomes its TeX with its own delimiter, trimmed and escaped as 
   assert.equal(mathToTex(unclosedAtEnd), unclosedAtEnd);
   assert.equal(mathToTex(`${noAnnotation}${katex("y")}`), `${noAnnotation}$y$`);
 });
+
+test("an unterminated tag takes linear time to absolutize, not quadratic", () => {
+  const started = Date.now();
+  absolutizeUrls(`<a${"x".repeat(80_000)}"`, "https://x.test");
+  absolutizeUrls("<a ".repeat(40_000), "https://x.test");
+  assert.ok(Date.now() - started < 5000);
+});
+
+test("absolutizeUrls still rewrites real tags, and skips a stray `<` or an unterminated quote", () => {
+  const o = "https://x.test";
+  assert.equal(
+    absolutizeUrls('<a class="k" href="/x">t</a>', o),
+    `<a class="k" href="${o}/x">t</a>`,
+  );
+  assert.equal(
+    absolutizeUrls("<img src='/i.png' alt=\"a > b\">", o),
+    `<img src='${o}/i.png' alt="a > b">`,
+  );
+  assert.equal(absolutizeUrls('<a <b href="/x">', o), `<a <b href="${o}/x">`);
+  assert.equal(absolutizeUrls('<a href="/x', o), '<a href="/x');
+});
