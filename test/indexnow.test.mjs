@@ -40,8 +40,8 @@ test("submitIndexNowIfChanged: one ping per changed set, and a failed ping is tr
   ok = true;
   assert.equal(await submitIndexNowIfChanged(input(urls)), true);
   assert.equal(await submitIndexNowIfChanged(input([...urls].reverse())), false);
-  // The 500 tried all three engines; the retry went through the first.
-  assert.equal(calls, 4);
+  // The 500 tried both engines; the retry went through the first.
+  assert.equal(calls, 3);
 });
 
 test("submitIndexNow tries the next endpoint when the first one answers 429 or fails", async () => {
@@ -55,7 +55,7 @@ test("submitIndexNow tries the next endpoint when the first one answers 429 or f
   const input = { origin: "https://example.com", key: "k", urls: ["https://example.com/a"], fetch };
   assert.equal(await submitIndexNow(input), true);
   assert.deepEqual(hosts, ["yandex.com", "search.seznam.cz"]);
-  answers.push(500, 500, 500);
+  answers.push(500, 500);
   assert.equal(await submitIndexNow(input), false);
 });
 
@@ -83,7 +83,7 @@ test("submitIndexNow sends 10,000 URLs a POST, and recentSitemapUrls decodes all
 });
 
 test("submitIndexNow: when no engine takes the ping, log says what each answered", async () => {
-  const answers = [new Response(null, { status: 429 }), new Response(null, { status: 403 }), null];
+  const answers = [new Response(null, { status: 429 }), null];
   /** @type {unknown[]} */
   const logged = [];
   const ok = await submitIndexNow({
@@ -103,8 +103,7 @@ test("submitIndexNow: when no engine takes the ping, log says what each answered
       urls: 1,
       attempts: [
         { endpoint: "https://yandex.com/indexnow", status: 429 },
-        { endpoint: "https://search.seznam.cz/indexnow", status: 403 },
-        { endpoint: "https://api.indexnow.org/indexnow", error: "connection reset" },
+        { endpoint: "https://search.seznam.cz/indexnow", error: "connection reset" },
       ],
     },
   ]);
@@ -122,4 +121,47 @@ test("submitIndexNow: when no engine takes the ping, log says what each answered
     true,
   );
   assert.deepEqual(quiet, []);
+});
+
+test("submitIndexNow: when every engine answers 429 it waits and tries the round again, and gives up after two waits", async () => {
+  /** @type {number[]} */
+  const waits = [];
+  /** @type {number[]} */
+  const answers = [429, 429, 429, 202];
+  let calls = 0;
+  const input = {
+    origin: "https://example.com",
+    key: "k",
+    urls: ["https://example.com/a"],
+    wait: async (/** @type {number} */ ms) => void waits.push(ms),
+  };
+  assert.equal(
+    await submitIndexNow({
+      ...input,
+      fetch: async () => (calls++, new Response(null, { status: answers.shift() })),
+    }),
+    true,
+  );
+  assert.deepEqual(waits, [2_000]);
+  assert.equal(calls, 4);
+  waits.length = 0;
+  /** @type {unknown[]} */
+  const logged = [];
+  assert.equal(
+    await submitIndexNow({
+      ...input,
+      fetch: async () => new Response(null, { status: 429 }),
+      log: (entry) => void logged.push(entry),
+    }),
+    false,
+  );
+  assert.deepEqual(waits, [2_000, 6_000]);
+  assert.equal(/** @type {{ attempts: unknown[] }} */ (logged[0]).attempts.length, 6);
+  // An answer that is not a rate limit is not waited out.
+  waits.length = 0;
+  assert.equal(
+    await submitIndexNow({ ...input, fetch: async () => new Response(null, { status: 403 }) }),
+    false,
+  );
+  assert.deepEqual(waits, []);
 });
