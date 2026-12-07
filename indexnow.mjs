@@ -20,6 +20,9 @@ const MAX_URLS = 10_000;
  * @property {string} [from] the URL of the request that made the change; a request on any other origin (localhost, a
  *   workers.dev preview) sends nothing
  * @property {typeof fetch} [fetch]
+ * @property {(entry: { urls: number, attempts: Array<{ endpoint: string, status?: number, error?: string }> }) => void} [log]
+ *   called when no engine took a submission, with each engine's answer (its HTTP status, or the network error), so a failed
+ *   ping explains itself instead of only resolving false
  */
 
 /**
@@ -37,6 +40,7 @@ export async function submitIndexNow({
   keyLocation,
   from,
   fetch: fetcher = fetch,
+  log,
 }) {
   try {
     const origin = givenOrigin.replace(/\/+$/, "");
@@ -55,9 +59,24 @@ export async function submitIndexNow({
           urlList: urlList.slice(i, i + MAX_URLS),
         }),
       };
+      /** @type {Array<{ endpoint: string, status?: number, error?: string }>} */
+      const attempts = [];
       let response;
-      for (const endpoint of ENDPOINTS)
-        if ((response = await fetcher(endpoint, init).catch(() => null))?.ok) break;
+      for (const endpoint of ENDPOINTS) {
+        /** @type {string | undefined} */
+        let error;
+        response = await fetcher(endpoint, init).catch((e) => {
+          error = String(e?.message ?? e);
+          return null;
+        });
+        attempts.push(
+          response
+            ? { endpoint, status: response.status }
+            : { endpoint, error: error ?? "no answer" },
+        );
+        if (response?.ok) break;
+      }
+      if (!response?.ok) log?.({ urls: urlList.length, attempts });
       ok = !!response?.ok && ok;
     }
     return ok;
