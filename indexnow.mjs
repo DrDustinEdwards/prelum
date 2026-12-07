@@ -2,12 +2,11 @@ import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 
 import { sitemapEntries } from "./sitemap.mjs";
 
-// Any one engine shares a submission with the rest. From Workers, api.indexnow.org and Bing answer 429; Yandex accepts.
-const ENDPOINTS = [
-  "https://yandex.com/indexnow",
-  "https://search.seznam.cz/indexnow",
-  "https://api.indexnow.org/indexnow",
-];
+// Any one engine shares a submission with the rest. Measured from a Worker (2026-12-07): Yandex accepts, Seznam accepts until a
+// burst of pings, then answers 429, and api.indexnow.org and Bing answer 429 every time, so they are not asked.
+const ENDPOINTS = ["https://yandex.com/indexnow", "https://search.seznam.cz/indexnow"];
+// When every engine answers 429 (a rate limit), the round is tried again after each of these waits, in milliseconds.
+const RETRY_AFTER_MS = [2_000, 6_000];
 // The protocol takes at most 10,000 URLs in one POST.
 const MAX_URLS = 10_000;
 
@@ -20,6 +19,7 @@ const MAX_URLS = 10_000;
  * @property {string} [from] the URL of the request that made the change; a request on any other origin (localhost, a
  *   workers.dev preview) sends nothing
  * @property {typeof fetch} [fetch]
+ * @property {(ms: number) => Promise<void>} [wait] waits between rounds when every engine said 429; defaults to a timer
  * @property {(entry: { urls: number, attempts: Array<{ endpoint: string, status?: number, error?: string }> }) => void} [log]
  *   called when no engine took a submission, with each engine's answer (its HTTP status, or the network error), so a failed
  *   ping explains itself instead of only resolving false
@@ -40,6 +40,7 @@ export async function submitIndexNow({
   keyLocation,
   from,
   fetch: fetcher = fetch,
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log,
 }) {
   try {
@@ -62,19 +63,25 @@ export async function submitIndexNow({
       /** @type {Array<{ endpoint: string, status?: number, error?: string }>} */
       const attempts = [];
       let response;
-      for (const endpoint of ENDPOINTS) {
-        /** @type {string | undefined} */
-        let error;
-        response = await fetcher(endpoint, init).catch((e) => {
-          error = String(e?.message ?? e);
-          return null;
-        });
-        attempts.push(
-          response
-            ? { endpoint, status: response.status }
-            : { endpoint, error: error ?? "no answer" },
-        );
-        if (response?.ok) break;
+      for (let round = 0; ; round++) {
+        let limited = true;
+        for (const endpoint of ENDPOINTS) {
+          /** @type {string | undefined} */
+          let error;
+          response = await fetcher(endpoint, init).catch((e) => {
+            error = String(e?.message ?? e);
+            return null;
+          });
+          attempts.push(
+            response
+              ? { endpoint, status: response.status }
+              : { endpoint, error: error ?? "no answer" },
+          );
+          if (response?.ok) break;
+          if (response?.status !== 429) limited = false;
+        }
+        if (response?.ok || !limited || round >= RETRY_AFTER_MS.length) break;
+        await wait(RETRY_AFTER_MS[round]);
       }
       if (!response?.ok) log?.({ urls: urlList.length, attempts });
       ok = !!response?.ok && ok;
