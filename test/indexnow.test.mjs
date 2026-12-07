@@ -81,3 +81,45 @@ test("submitIndexNow sends 10,000 URLs a POST, and recentSitemapUrls decodes all
     [`https://e.test/?a=1&b=<>"'`],
   );
 });
+
+test("submitIndexNow: when no engine takes the ping, log says what each answered", async () => {
+  const answers = [new Response(null, { status: 429 }), new Response(null, { status: 403 }), null];
+  /** @type {unknown[]} */
+  const logged = [];
+  const ok = await submitIndexNow({
+    origin: "https://example.com",
+    key: "k",
+    urls: ["https://example.com/a"],
+    fetch: async () => {
+      const answer = answers.shift();
+      if (!answer) throw new Error("connection reset");
+      return answer;
+    },
+    log: (entry) => void logged.push(entry),
+  });
+  assert.equal(ok, false);
+  assert.deepEqual(logged, [
+    {
+      urls: 1,
+      attempts: [
+        { endpoint: "https://yandex.com/indexnow", status: 429 },
+        { endpoint: "https://search.seznam.cz/indexnow", status: 403 },
+        { endpoint: "https://api.indexnow.org/indexnow", error: "connection reset" },
+      ],
+    },
+  ]);
+  // A ping an engine took logs nothing.
+  /** @type {unknown[]} */
+  const quiet = [];
+  assert.equal(
+    await submitIndexNow({
+      origin: "https://example.com",
+      key: "k",
+      urls: ["https://example.com/a"],
+      fetch: async () => new Response(null, { status: 200 }),
+      log: (entry) => void quiet.push(entry),
+    }),
+    true,
+  );
+  assert.deepEqual(quiet, []);
+});
