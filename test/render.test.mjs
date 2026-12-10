@@ -66,7 +66,10 @@ test("headings get an id, a keyboard-reachable anchor named for the heading, and
 
 test("the heading anchor's # is aria-hidden, so the aria-label is the whole name and no visible text contradicts it", async () => {
   const { html } = await core("## Registration\n");
-  assert.match(html, /<a class="heading-anchor" aria-label="Link to section: Registration" href="#registration"><span aria-hidden="true">#<\/span><\/a>/);
+  assert.match(
+    html,
+    /<a class="heading-anchor" aria-label="Link to section: Registration" href="#registration"><span aria-hidden="true">#<\/span><\/a>/,
+  );
   assert.doesNotMatch(html, /<a [^>]*heading-anchor[^>]*>#/);
 });
 
