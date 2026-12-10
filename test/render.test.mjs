@@ -57,11 +57,20 @@ test("headings get an id, a keyboard-reachable anchor named for the heading, and
   const { html, toc } = await core("## Methods & `code`\n\ntext[^1]\n\n[^1]: note");
   assert.match(
     html,
-    /<h2 id="methods--code">Methods &#x26; <code>code<\/code><a class="heading-anchor" aria-label="Link to section: Methods &#x26; code" href="#methods--code">#<\/a><\/h2>/,
+    /<h2 id="methods--code">Methods &#x26; <code>code<\/code><a class="heading-anchor" aria-label="Link to section: Methods &#x26; code" href="#methods--code"><span aria-hidden="true">#<\/span><\/a><\/h2>/,
   );
   assert.deepEqual(toc, [{ depth: 2, id: "methods--code", text: "Methods & code" }]);
   // The outline is read before the anchor's "#" is added, so a heading's own "#" stays.
   assert.equal((await core("## Learning C#")).toc[0]?.text, "Learning C#");
+});
+
+test("the heading anchor's # is aria-hidden, so the aria-label is the whole name and no visible text contradicts it", async () => {
+  const { html } = await core("## Registration\n");
+  assert.match(
+    html,
+    /<a class="heading-anchor" aria-label="Link to section: Registration" href="#registration"><span aria-hidden="true">#<\/span><\/a>/,
+  );
+  assert.doesNotMatch(html, /<a [^>]*heading-anchor[^>]*>#/);
 });
 
 test("a task-list checkbox is named by its item's first line, wrapped in a label, so a screen reader says what is done", async () => {
