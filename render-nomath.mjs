@@ -386,12 +386,19 @@ export async function renderWith({ file, body, resolveImage, options = {} }, mat
     .use(rehypeAutolinkHeadings, {
       // Keyboard-reachable on purpose; the aria-label is the name, because # is not one. It carries the heading, so a links list is
       // not a column of identical "Link to this section" entries. Called before the # is appended, so the text is the heading's alone.
+      // The # is a symbol, not a visible text label (WCAG 2.5.3 Label in Name), so it is aria-hidden: the name is then the label alone
+      // and does not contradict visible text (axe label-content-name-mismatch).
       properties: (/** @type {any} */ heading) => ({
         className: ["heading-anchor"],
         "aria-label": `Link to section: ${hastToString(heading).trim()}`,
       }),
       behavior: "append",
-      content: { type: "text", value: "#" },
+      content: {
+        type: "element",
+        tagName: "span",
+        properties: { ariaHidden: "true" },
+        children: [{ type: "text", value: "#" }],
+      },
     });
   // After rehypeSlug, rehypeCollectToc and the autolinks: they read heading text, and after KaTeX that text is the expression twice
   // over (MathML plus HTML), ruining ids and the toc. Option 3 in the header: KATEX_OPTIONS leaves `trust` off.
