@@ -1,6 +1,15 @@
 {
   "$schema": "https://unpkg.com/knip@6.39.0/schema.json",
-  "entry": ["*.mjs", "bin/*.mjs", "specimen/*.mjs", "specimen/browser/*.mjs", "test/*.test.mjs"],
+  "entry": [
+    "*.mjs",
+    "bin/*.mjs",
+    "specimen/*.mjs",
+    "specimen/browser/*.mjs",
+    "test/*.test.mjs",
+    // cloudflare.config.ts and wrangler.config.ts: the specimen's configs, which cf reads by name and which import cf and wrangler.
+    "cloudflare.config.ts",
+    "wrangler.config.ts"
+  ],
   "project": ["*.mjs", "bin/**/*.mjs", "specimen/**/*.mjs", "test/**/*.mjs"],
   // The declarations the release builds from the JSDoc (prepare); the modules they come from are what is counted.
   "ignore": ["dist/**"]
