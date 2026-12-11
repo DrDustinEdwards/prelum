@@ -191,7 +191,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "specimen": "node specimen/build.mjs && node bin/markdown.mjs --dir specimen/dist --origin https://prelum.dustinedwards.info && site-runtime-headers --site prelum --out specimen/dist/_headers --header \"tdm-reservation: 1\"",
     "specimen:diagrams": "node specimen/diagrams.mjs",
-    "deploy:specimen": "npm run specimen && npx --yes wrangler@4.143.0 deploy",
+    "deploy:specimen": "npm run specimen && cf deploy",
     "bloat": "devkit-no-bloat",
     "changeset": "changeset"
   },
@@ -210,6 +210,7 @@
     "@types/node": "26.6.11",
     "axe-core": "4.14.1",
     "capsomer": "github:DrDustinEdwards/capsomer#v0.173.0",
+    "cf": "1.1.0",
     "enarratio": "0.17.3",
     "hast-util-to-mdast": "10.1.4",
     "hast-util-to-string": "3.0.1",
@@ -242,6 +243,7 @@
     "typescript": "7.0.2",
     "unified": "11.0.5",
     "unist-util-visit": "5.2.0",
+    "wrangler": "4.173.1",
     "yaml": "2.9.1"
   },
   "peerDependencies": {
