@@ -1,5 +1,5 @@
 // The specimen's Worker: site-runtime's staticSite (the family's one front door for static sites) with the specimen's headers from
-// its registry entry (@dustinedwards/site-runtime/sites, prelum) and the TDMRep header on top. wrangler.jsonc runs it first for
+// its registry entry (@dustinedwards/site-runtime/sites, prelum) and the TDMRep header on top. cloudflare.config.ts runs it first for
 // every path but the fonts, KaTeX, images and diagrams, which the asset server answers with the `_headers` rules `npm run specimen`
 // writes from the same entry. site-runtime is a devDependency: the published library never imports this file. Prelum's
 // serveMarkdownCopies wraps it, so the page's Markdown copy answers.
