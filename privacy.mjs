@@ -37,6 +37,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
  * @property {string} title
  * @property {PrivacyBlock[]} blocks
  * @property {string} html The blocks as HTML, for Capsomer's RichText.
+ * @property {string} markdown The blocks as Markdown, under no heading, for a site that stores its pages as Markdown.
  */
 
 /**
@@ -92,6 +93,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
  * @property {string} title
  * @property {string} updated
  * @property {PrivacySection[]} sections
+ * @property {string} markdown The whole page as Markdown, each section under an h2, for a site whose pages are Markdown.
  */
 
 /** How long Cloudflare keeps Workers Logs and traces on the paid Workers plan (developers.cloudflare.com/workers/observability/logs/workers-logs). */
@@ -148,13 +150,23 @@ function blocksHtml(blocks) {
 }
 
 /**
+ * @param {PrivacyBlock[]} blocks
+ * @returns {string}
+ */
+function blocksMarkdown(blocks) {
+  return blocks
+    .map((block) => (Array.isArray(block) ? block.map((item) => `- ${item}`).join("\n") : block))
+    .join("\n\n");
+}
+
+/**
  * @param {string} id
  * @param {string} title
  * @param {PrivacyBlock[]} blocks
  * @returns {PrivacySection}
  */
 function section(id, title, blocks) {
-  return { id, title, blocks, html: blocksHtml(blocks) };
+  return { id, title, blocks, html: blocksHtml(blocks), markdown: blocksMarkdown(blocks) };
 }
 
 /**
@@ -323,7 +335,12 @@ export function privacyPolicy(options) {
     ]),
   );
 
-  return { title: "Privacy", updated, sections };
+  return {
+    title: "Privacy",
+    updated,
+    sections,
+    markdown: sections.map((x) => `## ${x.title}\n\n${x.markdown}`).join("\n\n"),
+  };
 }
 
 /**

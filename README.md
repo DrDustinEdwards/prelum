@@ -206,7 +206,7 @@ when its pages are built from Capsomer, and `links` as its paragraph links are d
 
 `privacyPolicy({ site, host, email, updated, traces, ... })` (`./privacy`) is the page every public site serves at `/privacy`, so a
 visitor finds the same numbered sections and the same wording on every site and only each site's own facts change. It returns
-`{ title, updated, sections }`; each section is `{ id, title, blocks, html }` (`html` escaped, a link and `code` the only markup).
+`{ title, updated, sections, markdown }`; each section is `{ id, title, blocks, html, markdown }` (`html` escaped, a link and `code` the only markup; `markdown` the whole page under an h2 per section, for a site that stores its pages as Markdown).
 A site renders them with Capsomer's `LegalDoc`, which takes a section's `html` in place of `body`.
 
 The sections: who runs the site and how to write; what every visit leaves; one section per site feature (`features`: a mailing list, accounts, payments, a contact form); cookies and what the browser keeps (`storage`); who else handles the information (`recipients`); how long it is kept (`retention`); the person's choices (`choices`); changes. They follow what the law and real privacy pages ask for: Tex. Bus. & Com. Code 541.102(a), GDPR art. 13, Cal. Bus. & Prof. Code 22575, and Plausible's data policy for the plain voice.

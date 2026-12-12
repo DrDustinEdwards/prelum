@@ -165,6 +165,14 @@ test("the operator line names who runs the site, and an address needs an operato
   assert.throws(() => privacyPolicy({ ...base, updated: "12/12/2026" }), RangeError);
 });
 
+test("the whole page is also Markdown: an h2 per section, paragraphs, and a dash for each list item", () => {
+  const { markdown } = privacyPolicy(base);
+  assert.match(markdown, /^## Who runs this site\n\nThis is Example/);
+  assert.match(markdown, /\n\n## What every visit leaves\n\n- Cloudflare, which serves this site/);
+  assert.match(markdown, /\[privacy@example\.org\]\(mailto:privacy@example\.org\)/);
+  assert.equal((markdown.match(/^## /gm) ?? []).length, 7);
+});
+
 test("text is escaped and the only markup is a link to https, mailto or a path", () => {
   assert.equal(privacyInline('a <b> & "c"'), "a &lt;b&gt; &amp; &quot;c&quot;");
   assert.equal(
