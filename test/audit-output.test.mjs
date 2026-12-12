@@ -16,25 +16,38 @@ test("the report of a large site arrives whole through a pipe, summary line last
     if (path === "/sitemap.xml") {
       const urls = Array.from({ length: PAGES }, (_, i) => `<url><loc>${origin}/p${i}</loc></url>`);
       res.setHeader("content-type", "application/xml");
-      res.end(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
+      res.end(
+        `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`,
+      );
     } else if (path === "/robots.txt") {
       res.end(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
     } else {
       res.setHeader("content-type", "text/html");
-      res.end(`<!doctype html><html lang="en"><head><title>${title} ${path}</title></head><body><h1>${path}</h1></body></html>`);
+      res.end(
+        `<!doctype html><html lang="en"><head><title>${title} ${path}</title></head><body><h1>${path}</h1></body></html>`,
+      );
     }
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
   const origin = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`;
   try {
-    const child = spawn(process.execPath, [bin, "--origin", origin], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [bin, "--origin", origin], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let out = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk) => (out += chunk));
     await new Promise((resolve) => child.on("close", resolve));
     const lines = out.trim().split("\n");
-    assert.match(lines.at(-1) ?? "", /^prelum-audit: \d+ pages on /, "the summary line is the last line");
-    assert.ok(out.length > 100_000, `the report is big enough to fill a pipe (${out.length} bytes)`);
+    assert.match(
+      lines.at(-1) ?? "",
+      /^prelum-audit: \d+ pages on /,
+      "the summary line is the last line",
+    );
+    assert.ok(
+      out.length > 100_000,
+      `the report is big enough to fill a pipe (${out.length} bytes)`,
+    );
   } finally {
     server.close();
   }
