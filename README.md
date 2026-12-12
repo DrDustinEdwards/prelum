@@ -202,6 +202,17 @@ sentence each.
 when its pages are built from Capsomer, and `links` as its paragraph links are drawn (`"marked"`, Capsomer's link system with
 `capsomer/link.css`; `"underline"`; `"bold"`, a heavier weight than the text). Both are required.
 
+## Privacy page
+
+`privacyPolicy({ site, host, email, updated, traces, ... })` (`./privacy`) is the page every public site serves at `/privacy`, so a
+visitor finds the same numbered sections and the same wording on every site and only each site's own facts change. It returns
+`{ title, updated, sections, markdown }`; each section is `{ id, title, blocks, html, markdown }` (`html` escaped, a link and `code` the only markup; `markdown` the whole page under an h2 per section, for a site that stores its pages as Markdown).
+A site renders them with Capsomer's `LegalDoc`, which takes a section's `html` in place of `body`.
+
+The sections: who runs the site and how to write; what every visit leaves; one section per site feature (`features`: a mailing list, accounts, payments, a contact form); cookies and what the browser keeps (`storage`); who else handles the information (`recipients`); how long it is kept (`retention`); the person's choices (`choices`); changes. They follow what the law and real privacy pages ask for: Tex. Bus. & Com. Code 541.102(a), GDPR art. 13, Cal. Bus. & Prof. Code 22575, and Plausible's data policy for the plain voice.
+
+What every Worker on site-runtime does is written once, from the code that does it, and on by default: Workers Logs at Cloudflare for 7 days (`traces` is the share of requests the site's wrangler config traces: 0, 1 or one in two to ten, required), Cloudflare Web Analytics (`analytics: false` for a site without it, `{ except }` to name pages it is off on), Sentry's scrubbed error reports (`errorReports: false`), the 404 count (`missingPages: { days }`, 90 by default, the site's prune window, or `false`) and the browser's CSP and slow-click reports (`browserReports: false`) and the nightly backup of the site's database and files to Amazon S3 from capsid-backups (`backups: false` for a site not in its `sites.json`; kept 14 days nightly, 56 weekly, about six months monthly, from that repo's retention settings). A site turns a part off only by the option. Everything else is the site's own facts, in its own words: a fact goes in only when the site's code does it, since the FTC treats a promise a site does not keep as deception. `operator` and `address` are optional (`BUSINESS_NAME` and `BUSINESS_ADDRESS` from site-runtime's `./business` for a Foxing LLC site); `children` defaults to on when the site has features.
+
 ## For agents: llms-full.txt and a Markdown copy of each page
 
 After Cloudflare's Nimbus (MIT; its notice is in `llms.mjs`). A page's Markdown copy is `markdownPage({ title, url,

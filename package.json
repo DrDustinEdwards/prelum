@@ -53,6 +53,10 @@
       "types": "./dist/accessibility.d.mts",
       "default": "./accessibility.mjs"
     },
+    "./privacy": {
+      "types": "./dist/privacy.d.mts",
+      "default": "./privacy.mjs"
+    },
     "./llms": {
       "types": "./dist/llms.d.mts",
       "default": "./llms.mjs"
