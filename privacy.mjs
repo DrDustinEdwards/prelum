@@ -3,13 +3,8 @@
  * with only that site's own facts filled in. A site passes what it really does and gets the page back as data; it renders
  * the sections with Capsomer's LegalDoc, each section's `html` through RichText.
  *
- * The sections follow what the law and real privacy pages ask for, and nothing else:
- * - the operator and a way to ask (Tex. Bus. & Com. Code 541.102(a)(6); GDPR art. 13(1)(a); CalOPPA, Cal. Bus. & Prof. Code 22575);
- * - what is collected and why (541.102(a)(1)-(2); art. 13(1)(c); 22575(b)(1));
- * - who receives it (541.102(a)(4)-(5); art. 13(1)(e); 22575(b)(1));
- * - how long it is kept (art. 13(2)(a));
- * - the person's choices and how to use them (541.102(a)(3); art. 13(2)(b));
- * - how Do Not Track is answered and how a change is announced (22575(b)(2), (b)(3), (b)(4)).
+ * The sections follow Texas law (Tex. Bus. & Com. Code 541.102(a): what is processed and why, who receives it, how to use
+ * a right and how to ask) and what real privacy pages say, and nothing else.
  * Plausible's data policy (plausible.io/data-policy) is the small-site model for the plain voice: short sentences that say what happens.
  *
  * What every Worker on the site-runtime does is written here once, from the code that does it, and a site turns a part off
