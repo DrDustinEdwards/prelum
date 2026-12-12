@@ -293,7 +293,7 @@ export function privacyPolicy(options) {
     ...(errorReports ? ["Sentry receives the error reports above."] : []),
     ...(backups
       ? [
-          "Amazon Web Services stores a nightly backup copy of the site's database and files, encrypted, in storage that only the site's owner can read. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.",
+          "Amazon Web Services stores a nightly backup copy of the site's database and files, encrypted, in a private storage bucket. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.",
         ]
       : []),
     ...recipients.map(
