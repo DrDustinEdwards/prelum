@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // The specimen at https://prelum.dustinedwards.info: an assets Worker serving specimen/dist, which `npm run specimen` builds
 // (wrangler.config.ts names that folder). Deploy with `npm run deploy:specimen`.
 // No account id here: cf takes it from the login or from CLOUDFLARE_ACCOUNT_ID.
@@ -21,6 +22,8 @@ export default defineConfig({
     },
     domains: ["prelum.dustinedwards.info"],
     env: {
+      // The deployed commit for /health's `sha`: the deploy job's build reads GITHUB_SHA. Empty for a local build.
+      DEPLOY_SHA: bindings.text<string>(process.env.GITHUB_SHA ?? ""),
       // At most 60 violation reports a minute from one address reach the log; the rest still get 204.
       // namespace is this site's own: sites sharing one share counters.
       CSP_REPORT_RATE_LIMIT: bindings.rateLimit({
