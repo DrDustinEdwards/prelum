@@ -67,7 +67,9 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
  * @typedef {object} PrivacyOptions
  * @property {string} site The name the page uses for the site, "Germomics".
  * @property {string} host The domain, "germomics.com".
- * @property {string} email Where a person writes about their information.
+ * @property {string} [email] Where a person writes about their information.
+ * @property {string} [contactPath] The site's contact page, `/contact`, for a site with no address to show. One of `email` and
+ *   `contactPath` is required.
  * @property {string} updated The day the text last changed, YYYY-MM-DD.
  * @property {string} [operator] Who runs the site, "Foxing LLC". Leave out when the site does not say.
  * @property {string} [address] Its public mailing address; only with an operator.
@@ -197,6 +199,7 @@ export function privacyPolicy(options) {
     site,
     host,
     email,
+    contactPath,
     updated,
     operator,
     address,
@@ -216,7 +219,9 @@ export function privacyPolicy(options) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(updated))
     throw new RangeError(`privacy: updated must be YYYY-MM-DD, got ${updated}`);
   if (address && !operator) throw new RangeError("privacy: an address needs an operator");
-  const link = `[${email}](mailto:${email})`;
+  if (!email && !contactPath) throw new RangeError("privacy: give an email or a contactPath");
+  const link = email ? `[${email}](mailto:${email})` : `[the contact page](${contactPath})`;
+  const reach = email ? `Write to ${link}` : `Use ${link}`;
 
   /** @type {PrivacySection[]} */
   const sections = [];
@@ -224,8 +229,8 @@ export function privacyPolicy(options) {
   sections.push(
     section("who", "Who runs this site", [
       operator
-        ? `${site} (${host}) is run by ${operator}${address ? `, ${address}` : ""}. Write to ${link} with any question about your information.`
-        : `This is ${site} (${host}). Write to ${link} with any question about your information.`,
+        ? `${site} (${host}) is run by ${operator}${address ? `, ${address}` : ""}. ${reach} with any question about your information.`
+        : `This is ${site} (${host}). ${reach} with any question about your information.`,
     ]),
   );
 
@@ -317,8 +322,8 @@ export function privacyPolicy(options) {
   sections.push(
     section("choices", "Your choices", [
       takesFromVisitors
-        ? `You can ask what this site holds about you, ask to correct it, or ask to delete it. Write to ${link}.`
-        : `This site takes nothing from you beyond the logs and counts above, so there is no account to look up. Write to ${link} with any question.`,
+        ? `You can ask what this site holds about you, ask to correct it, or ask to delete it. ${reach}.`
+        : `This site takes nothing from you beyond the logs and counts above, so there is no account to look up. ${reach} with any question.`,
       ...(choices.length ? [choices] : []),
       "This site does not sell your information and does not share it for advertising. It does not follow you from site to site, so a Do Not Track or Global Privacy Control signal changes nothing: there is nothing to turn off.",
       ...(children

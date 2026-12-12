@@ -151,6 +151,20 @@ test("recipients name what they do and link their own policy", () => {
   );
 });
 
+test("a site with no address to show points to its contact page, and one with neither is refused", () => {
+  const { email: _email, ...noEmail } = base;
+  const html = text(
+    privacyPolicy({
+      ...noEmail,
+      contactPath: "/contact",
+      features: [{ id: "f", title: "Form", blocks: ["x"] }],
+    }),
+  );
+  assert.match(html, /Use <a href="\/contact">the contact page<\/a> with any question/);
+  assert.match(html, /ask to delete it\. Use <a href="\/contact">the contact page<\/a>\./);
+  assert.throws(() => privacyPolicy(noEmail), RangeError);
+});
+
 test("the operator line names who runs the site, and an address needs an operator", () => {
   assert.match(text(privacyPolicy(base)), /This is Example \(example\.org\)\./);
   const run = text(
