@@ -66,4 +66,5 @@ const counts =
     .join(", ") || "no findings";
 const unmeasured = report.findings.filter((finding) => finding.severity === "unmeasured").length;
 console.log(`prelum-audit: ${report.pages} pages on ${origin}; ${counts}.`);
-process.exit(errors > 0 ? 1 : unmeasured > 0 ? 3 : 0);
+// exitCode, not process.exit: exiting at once drops the output a pipe has not taken yet, and the report is thousands of lines.
+process.exitCode = errors > 0 ? 1 : unmeasured > 0 ? 3 : 0;
