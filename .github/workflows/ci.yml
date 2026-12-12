@@ -71,6 +71,7 @@ jobs:
       cancel-in-progress: false
     uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@966a06a02a925be932aa1399615e9871a2302326 # v0.76.4
     with:
+      cf: true
       worker-name: prelum
       health-url: https://prelum.dustinedwards.info/health
       verify-command: node "$DEVKIT_DIR/bin/verify-deploy.mjs" https://prelum.dustinedwards.info
