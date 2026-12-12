@@ -268,10 +268,11 @@ const counts =
 console.log(
   `prelum-chart-audit: ${opened} pages on ${origin}, ${charts} charts on ${withCharts} of them; ${counts}.`,
 );
-process.exit(
-  unique.some((f) => f.severity === "error")
-    ? 1
-    : unique.some((f) => f.severity === "unmeasured")
-      ? 3
-      : 0,
-);
+// Leaves once the report has been taken off the pipe: exiting at once drops what a pipe has not read yet, and the
+// browser still open keeps the process alive, so the exit cannot wait for the event loop.
+const code = unique.some((f) => f.severity === "error")
+  ? 1
+  : unique.some((f) => f.severity === "unmeasured")
+    ? 3
+    : 0;
+process.stdout.write("", () => process.exit(code));

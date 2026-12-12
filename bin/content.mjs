@@ -52,4 +52,5 @@ const errors = findings.filter((f) => f.severity === "error").length;
 console.log(
   `prelum-content: ${read.length} pages, ${errors} errors, ${findings.length - errors} warnings, ${unread.length} not read`,
 );
-process.exit(errors > 0 ? 1 : unread.length > 0 ? 3 : 0);
+// exitCode, not process.exit: exiting at once drops the output a pipe has not taken yet.
+process.exitCode = errors > 0 ? 1 : unread.length > 0 ? 3 : 0;
