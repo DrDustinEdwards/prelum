@@ -75,6 +75,8 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
  *   it is off on. `false` for a site that does not run it.
  * @property {boolean} [errorReports] Sentry's error reports, on by default.
  * @property {{ days: number } | false} [missingPages] The 404 count and how long it is kept (90 by default).
+ * @property {boolean} [backups] The nightly backup of the site's database and files to Amazon S3 (capsid-backups), on by
+ *   default for every site on it.
  * @property {boolean} [browserReports] The browser's CSP and slow-interaction reports (./csp-report), on by default.
  * @property {PrivacyFeature[]} [features]
  * @property {PrivacyStorage[]} [storage]
@@ -191,6 +193,7 @@ export function privacyPolicy(options) {
     errorReports = true,
     missingPages = { days: 90 },
     browserReports = true,
+    backups = true,
     features = [],
     storage = [],
     recipients = [],
@@ -268,6 +271,11 @@ export function privacyPolicy(options) {
   const who = [
     "Cloudflare runs the site: the servers, the database, the file storage, the logs and the page counts above.",
     ...(errorReports ? ["Sentry receives the error reports above."] : []),
+    ...(backups
+      ? [
+          "Amazon Web Services stores a nightly backup copy of the site's database and files, encrypted, in storage that only the site's owner can read. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.",
+        ]
+      : []),
     ...recipients.map(
       (r) =>
         `${r.name} ${r.does}.${r.policy ? ` Its [privacy policy](${r.policy}) covers what it keeps.` : ""}`,
@@ -281,6 +289,11 @@ export function privacyPolicy(options) {
         `Cloudflare's ${traced ? "logs and traces" : "logs"}: ${LOG_RETENTION_DAYS} days.`,
         ...(missingPages === false ? [] : [`The missing-page count: ${missingPages.days} days.`]),
         ...retention,
+        ...(backups
+          ? [
+              "Backup copies: 14 days for each night's, 56 days for the first of each week and about six months for the first of each month. Deleting something from the site does not change a backup already made.",
+            ]
+          : []),
       ],
     ]),
   );
