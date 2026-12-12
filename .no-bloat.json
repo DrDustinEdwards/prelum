@@ -19,13 +19,13 @@
     "legacy": {},
     "size": {},
     "tests": {
-      "files": 24,
-      "cases": 183
+      "files": 25,
+      "cases": 184
     },
     "comments": {
-      "lines": 4608,
-      "code": 16063,
-      "percentage": 22.29
+      "lines": 4616,
+      "code": 16113,
+      "percentage": 22.27
     }
   }
 }
