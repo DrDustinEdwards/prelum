@@ -49,10 +49,10 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 
 /**
  * @typedef {object} PrivacyStorage One cookie, or one value kept in the browser.
- * @property {string} name
+ * @property {string | string[]} name One name, or several that share what they do and how long they last.
  * @property {"cookie" | "local storage"} kind
- * @property {string} does What it is for, ending without a full stop.
- * @property {string} lasts How long the browser keeps it, such as "a year" or "until you sign out".
+ * @property {string} does What it holds, as a noun phrase with no full stop: "your light or dark choice".
+ * @property {string} lasts How long the browser keeps it, after "Kept": "for a year" or "until you sign out".
  */
 
 /**
@@ -259,7 +259,10 @@ export function privacyPolicy(options) {
         ? [
             ...storage.map(
               (s) =>
-                `The ${s.kind === "cookie" ? `\`${s.name}\` cookie` : `\`${s.name}\` value in your browser's local storage`} ${s.does}. It lasts ${s.lasts}.`,
+                `${[s.name]
+                  .flat()
+                  .map((n) => `\`${n}\``)
+                  .join(", ")} (${s.kind}): ${s.does}. Kept ${s.lasts}.`,
             ),
             "Nothing else is stored on your device.",
           ]

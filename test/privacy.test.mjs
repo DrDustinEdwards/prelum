@@ -86,34 +86,29 @@ test("backups are named as a recipient and a retention line, and a site without 
   assert.doesNotMatch(text(privacyPolicy({ ...base, backups: false })), /Amazon|Backup copies/);
 });
 
-test("storage lists each cookie and value, or says there is none", () => {
+test("storage lists each cookie and value, with several names sharing one line, or says there is none", () => {
   assert.match(text(privacyPolicy(base)), /sets no cookies and keeps nothing on your device/);
   const html = text(
     privacyPolicy({
       ...base,
       storage: [
+        { name: "theme", kind: "cookie", does: "your light or dark choice", lasts: "for a year" },
         {
-          name: "theme",
-          kind: "cookie",
-          does: "remembers your light or dark choice",
-          lasts: "a year",
-        },
-        {
-          name: "cap-theme",
+          name: ["a-rate", "a-volume"],
           kind: "local storage",
-          does: "holds the same choice",
-          lasts: "until you clear it",
+          does: "the player's settings",
+          lasts: "until you clear your browser's data",
         },
       ],
     }),
   );
   assert.match(
     html,
-    /The <code>theme<\/code> cookie remembers your light or dark choice\. It lasts a year\./,
+    /<code>theme<\/code> \(cookie\): your light or dark choice\. Kept for a year\./,
   );
   assert.match(
     html,
-    /The <code>cap-theme<\/code> value in your browser&#39;s local storage holds the same choice/,
+    /<code>a-rate<\/code>, <code>a-volume<\/code> \(local storage\): the player&#39;s settings\. Kept until you clear/,
   );
   assert.match(html, /Nothing else is stored on your device/);
 });
