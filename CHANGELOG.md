@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0
+
+### Major Changes
+
+- First stable release, 1.0.0. The public API is now stable: breaking changes from here on need a new major version. No code, token or class changes in this release.
+
+### Minor Changes
+
+- Add `./privacy`, the privacy page every site shows, beside the accessibility statement. `privacyPolicy` returns the same numbered sections with the same wording for every site (who runs it, what every visit leaves, the site's own features, cookies, who else handles the information, how long it is kept, your choices, changes), writes the Cloudflare logs, Web Analytics, Sentry reports, 404 count, browser reports and the nightly Amazon S3 backup (`backups: false` to turn it off) from the code that does them, and takes each site's own features, storage and recipients as data.
+
+### Patch Changes
+
+- `prelum-audit`, `prelum-content` and `prelum-chart-audit` no longer cut their report short when read through a pipe. They exited with `process.exit` while the pipe still held unread output, so a large site's report stopped mid-list with no summary line, and devkit-live read it as "exit 1 with no error line" and called the check unmeasured.
+- The privacy page's comment and README name only Texas law (Tex. Bus. & Com. Code 541.102(a)) as the basis. The page text is unchanged.
+
 ## 0.71.2
 
 ### Patch Changes
