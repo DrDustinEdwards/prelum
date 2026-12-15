@@ -200,7 +200,7 @@
     "changeset": "changeset"
   },
   "devDependencies": {
-    "@changesets/cli": "3.1.0",
+    "@changesets/cli": "3.2.0",
     "@drdustinedwards/site-helpers": "file:.",
     "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v1.0.0",
     "@dustinedwards/site-runtime": "github:DrDustinEdwards/site-runtime#v1.0.1",
