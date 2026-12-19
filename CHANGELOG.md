@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+### Minor Changes
+
+- Renders enarratio 0.18's chart toolbar, whose sound, range and download buttons now carry a title. The safe-output scan allows `title` on `button` and `summary`, and the render version is 29 so sites re-render.
+
+### Patch Changes
+
+- Accepts enarratio 0.18 as the optional peer, so sites can update enarratio without a peer conflict.
+
 ## 1.0.0
 
 ### Major Changes
