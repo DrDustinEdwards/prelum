@@ -8,8 +8,7 @@ import { bindings, defineConfig } from "cf/config";
 export default defineConfig({
   worker: {
     name: "prelum",
-    compatibilityDate: "2026-09-28",
-    compatibilityFlags: ["enable_request_signal"],
+    compatibilityDate: "2026-12-22",
     entrypoint: "./specimen/worker.mjs",
     workersDev: false,
     previewUrls: false,
