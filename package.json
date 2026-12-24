@@ -213,7 +213,7 @@
     "@types/mdast": "4.0.4",
     "@types/node": "26.6.12",
     "axe-core": "4.14.1",
-    "capsomer": "github:DrDustinEdwards/capsomer#v2.1.0",
+    "capsomer": "github:DrDustinEdwards/capsomer#v2.2.0",
     "cf": "1.2.0",
     "enarratio": "0.18.0",
     "hast-util-to-mdast": "10.1.4",
