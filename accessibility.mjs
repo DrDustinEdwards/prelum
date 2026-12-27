@@ -116,22 +116,22 @@ export function accessibilityStatement({
   const list = (/** @type {string[]} */ items) => items.map((item) => `- ${item}`).join("\n");
   const body = [
     intro,
-    `## Measures we take\n\n${list(measuresTaken)}`,
-    ...(limitations.length > 0 ? [`## Known limitations\n\n${list(limitations)}`] : []),
-    `## Tell us about a problem\n\n${report(`[${contact.label}](${contact.href})`)}`,
+    `## Measures We Take\n\n${list(measuresTaken)}`,
+    ...(limitations.length > 0 ? [`## Known Limitations\n\n${list(limitations)}`] : []),
+    `## Tell Us About a Problem\n\n${report(`[${contact.label}](${contact.href})`)}`,
     `## Date\n\n${reviewed}`,
   ].join("\n\n");
   const ul = (/** @type {string[]} */ items) =>
     `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
   const html = [
     `<p>${escapeHtml(intro)}</p>`,
-    `<h2>Measures we take</h2>${ul(measuresTaken)}`,
-    ...(limitations.length > 0 ? [`<h2>Known limitations</h2>${ul(limitations)}`] : []),
-    `<h2>Tell us about a problem</h2><p>${report(`<a href="${escapeHtml(contact.href)}">${escapeHtml(contact.label)}</a>`)}</p>`,
+    `<h2>Measures We Take</h2>${ul(measuresTaken)}`,
+    ...(limitations.length > 0 ? [`<h2>Known Limitations</h2>${ul(limitations)}`] : []),
+    `<h2>Tell Us About a Problem</h2><p>${report(`<a href="${escapeHtml(contact.href)}">${escapeHtml(contact.label)}</a>`)}</p>`,
     `<h2>Date</h2><p>${escapeHtml(reviewed)}</p>`,
   ].join("\n");
   return {
-    title: "Accessibility statement",
+    title: "Accessibility Statement",
     description: `How ${siteName} is built to be accessible, what is still open, and how to report a problem.`,
     body,
     html,
