@@ -18,24 +18,36 @@ const text = (/** @type {import("../privacy.mjs").PrivacyPolicy} */ policy) =>
 test("every site gets the same sections in the same order, with its features between the first two and the rest", () => {
   const bare = privacyPolicy(base);
   assert.deepEqual(titles(bare), [
-    "Who runs this site",
-    "What every visit leaves",
-    "Cookies and what your browser keeps",
-    "Who else handles your information",
-    "How long it is kept",
-    "Your choices",
-    "Changes to this page",
+    "Who Runs This Site",
+    "What Every Visit Leaves",
+    "Cookies and What Your Browser Keeps",
+    "Who Else Handles Your Information",
+    "How Long It Is Kept",
+    "Your Choices",
+    "Changes to This Page",
   ]);
   const withList = privacyPolicy({
     ...base,
     features: [{ id: "list", title: "The mailing list", blocks: ["Your email address."] }],
   });
   assert.deepEqual(titles(withList).slice(0, 3), [
-    "Who runs this site",
-    "What every visit leaves",
-    "The mailing list",
+    "Who Runs This Site",
+    "What Every Visit Leaves",
+    "The Mailing List",
   ]);
   assert.equal(titles(withList).length, 8);
+  const ownTitles = ["What you read and write", "The iPhone app", "Who we write to"].map(
+    (title, i) => ({
+      id: `own-${i}`,
+      title,
+      blocks: ["x"],
+    }),
+  );
+  assert.deepEqual(titles(privacyPolicy({ ...base, features: ownTitles })).slice(2, 5), [
+    "What You Read and Write",
+    "The iPhone App",
+    "Who We Write To",
+  ]);
 });
 
 test("the baseline says what the code does: 7-day logs, one trace in ten, a cookieless count, scrubbed error reports", () => {
@@ -181,8 +193,8 @@ test("the operator line names who runs the site, and an address needs an operato
 
 test("the whole page is also Markdown: an h2 per section, paragraphs, and a dash for each list item", () => {
   const { markdown } = privacyPolicy(base);
-  assert.match(markdown, /^## Who runs this site\n\nThis is Example/);
-  assert.match(markdown, /\n\n## What every visit leaves\n\n- Cloudflare, which serves this site/);
+  assert.match(markdown, /^## Who Runs This Site\n\nThis is Example/);
+  assert.match(markdown, /\n\n## What Every Visit Leaves\n\n- Cloudflare, which serves this site/);
   assert.match(markdown, /\[privacy@example\.org\]\(mailto:privacy@example\.org\)/);
   assert.equal((markdown.match(/^## /gm) ?? []).length, 7);
 });

@@ -37,7 +37,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 
 /**
  * @typedef {object} PrivacyFeature A part of the site that takes something from a visitor, such as a mailing list, an
- *   account or a contact form. It is a section of its own, between "What every visit leaves" and "Cookies".
+ *   account or a contact form. It is a section of its own, between "What Every Visit Leaves" and "Cookies".
  * @property {string} id
  * @property {string} title
  * @property {PrivacyBlock[]} blocks What is taken, why, and who sees it.
@@ -156,6 +156,25 @@ function blocksMarkdown(blocks) {
     .join("\n\n");
 }
 
+const SMALL_WORDS = /^(?:an?|and|as|at|but|by|for|from|in|nor|of|on|or|the|to|with)$/;
+
+/**
+ * A site's own section title in Title Case like the shared ones: "What you read and write" is "What You Read and Write".
+ * A word with a capital in it is a name and stays as it is.
+ * @param {string} title
+ * @returns {string}
+ */
+function headingCase(title) {
+  const words = title.split(" ");
+  return words
+    .map((word, i) =>
+      /[A-Z]/.test(word) || (i > 0 && i < words.length - 1 && SMALL_WORDS.test(word))
+        ? word
+        : capitalize(word),
+    )
+    .join(" ");
+}
+
 /**
  * @param {string} id
  * @param {string} title
@@ -222,7 +241,7 @@ export function privacyPolicy(options) {
   const sections = [];
 
   sections.push(
-    section("who", "Who runs this site", [
+    section("who", "Who Runs This Site", [
       operator
         ? `${site} (${host}) is run by ${operator}${address ? `, ${address}` : ""}. ${reach} with any question about your information.`
         : `This is ${site} (${host}). ${reach} with any question about your information.`,
@@ -261,12 +280,13 @@ export function privacyPolicy(options) {
       "Your browser may report to this site that it blocked something a page tried to load, and how long its slowest click or key press took. A report names the page and the element involved and carries no IP address, cookie or identifier. It is written to the same log as above and stored nowhere else.",
     );
   }
-  sections.push(section("every-visit", "What every visit leaves", [every]));
+  sections.push(section("every-visit", "What Every Visit Leaves", [every]));
 
-  for (const feature of features) sections.push(section(feature.id, feature.title, feature.blocks));
+  for (const feature of features)
+    sections.push(section(feature.id, headingCase(feature.title), feature.blocks));
 
   sections.push(
-    section("storage", "Cookies and what your browser keeps", [
+    section("storage", "Cookies and What Your Browser Keeps", [
       storage.length
         ? [
             ...storage.map(
@@ -296,10 +316,10 @@ export function privacyPolicy(options) {
         `${r.name} ${r.does}.${r.policy ? ` Its [privacy policy](${r.policy}) covers what it keeps.` : ""}`,
     ),
   ];
-  sections.push(section("recipients", "Who else handles your information", [who]));
+  sections.push(section("recipients", "Who Else Handles Your Information", [who]));
 
   sections.push(
-    section("kept", "How long it is kept", [
+    section("kept", "How Long It Is Kept", [
       [
         `Cloudflare's ${traced ? "logs and traces" : "logs"}: ${LOG_RETENTION_DAYS} days.`,
         ...(missingPages === false ? [] : [`The missing-page count: ${missingPages.days} days.`]),
@@ -315,7 +335,7 @@ export function privacyPolicy(options) {
 
   const takesFromVisitors = features.length > 0;
   sections.push(
-    section("choices", "Your choices", [
+    section("choices", "Your Choices", [
       takesFromVisitors
         ? `You can ask what this site holds about you, ask to correct it, or ask to delete it. ${reach}.`
         : `This site takes nothing from you beyond the logs and counts above, so there is no account to look up. ${reach} with any question.`,
@@ -330,7 +350,7 @@ export function privacyPolicy(options) {
   );
 
   sections.push(
-    section("changes", "Changes to this page", [
+    section("changes", "Changes to This Page", [
       "The date at the top shows when this page last changed. A change to what the site collects or who receives it is made here.",
     ]),
   );

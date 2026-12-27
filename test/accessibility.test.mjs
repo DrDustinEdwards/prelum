@@ -16,7 +16,7 @@ test("the statement says the site is built to be accessible and tested, never th
     ...input,
     limitations: ["The map has no text alternative."],
   });
-  assert.equal(title, "Accessibility statement");
+  assert.equal(title, "Accessibility Statement");
   assert.match(
     body,
     /^Example is built to be accessible and is tested with screen-reader and keyboard tools\./,
@@ -25,7 +25,7 @@ test("the statement says the site is built to be accessible and tested, never th
   assert.match(body, /\[the contact page\]\(\/contact\) and we'll fix it/);
   assert.match(body, /last reviewed on October 31, 2026\./);
   assert.ok(!/conform|have not tested/i.test(body));
-  assert.ok(!accessibilityStatement(input).body.includes("Known limitations"));
+  assert.ok(!accessibilityStatement(input).body.includes("Known Limitations"));
   assert.throws(() => accessibilityStatement({ ...input, date: "Oct 31" }), /YYYY-MM-DD/);
 });
 
@@ -36,7 +36,7 @@ test("the HTML copy has the same sections and escapes what the site passes", () 
     limitations: ["x < y"],
     contact: { href: "/c?a=1&b=2", label: "the <contact> page" },
   });
-  assert.match(html, /<h2>Known limitations<\/h2><ul><li>x &lt; y<\/li>/);
+  assert.match(html, /<h2>Known Limitations<\/h2><ul><li>x &lt; y<\/li>/);
   assert.match(html, /<a href="\/c\?a=1&amp;b=2">the &lt;contact&gt; page<\/a>/);
   assert.match(html, /A &amp; B is built to be accessible/);
   assert.ok(!html.includes("<contact>"));
