@@ -41,7 +41,7 @@ const LINK_CUES = {
 };
 
 const CAPSOMER_MEASURE =
-  "We build every page from Capsomer, an open-source design system. Its components are checked in a browser for keyboard use, focus, contrast, zoom and reflow, and for forced colors and right-to-left text.";
+  "We build every page from Capsomer, an open-source design system. Its components are checked in a browser for keyboard use, focus, contrast, zoom, and reflow, and for forced colors and right-to-left text.";
 
 /** `2026-10-31` as "October 31, 2026", with no locale in the way. @param {string} day */
 function longDate(day) {
@@ -105,13 +105,13 @@ export function accessibilityStatement({
   const standard = ACCESSIBILITY_STANDARD;
   const measuresTaken = [
     ...(capsomer ? [CAPSOMER_MEASURE] : []),
-    "A live accessibility check loads this site's public pages in a real browser and reports what it finds.",
+    "A live accessibility check loads this site’s public pages in a real browser and reports what it finds.",
     LINK_CUES[links],
     ...measures,
   ];
   const intro = `${siteName} is built to be accessible and is tested with screen-reader and keyboard tools. We aim to meet ${standard}.`;
   const report = (/** @type {string} */ link) =>
-    `If something doesn't work for you, tell us at ${link} and we'll fix it. Say which page and what you were trying to do.`;
+    `If something doesn’t work for you, tell us at ${link} and we’ll fix it. Say which page and what you were trying to do.`;
   const reviewed = `This statement was last reviewed on ${longDate(date)}.`;
   const list = (/** @type {string[]} */ items) => items.map((item) => `- ${item}`).join("\n");
   const body = [

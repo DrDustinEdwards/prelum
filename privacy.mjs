@@ -251,33 +251,33 @@ export function privacyPolicy(options) {
   const every = [];
   const traced = traceShare(traces);
   every.push(
-    `Cloudflare, which serves this site, keeps a log of each request for ${LOG_RETENTION_DAYS} days. A log entry holds the page address, your IP address, the headers your browser sent and any cookies it sent with them.` +
+    `Cloudflare, which serves this site, keeps a log of each request for ${LOG_RETENTION_DAYS} days. A log entry holds the page address, your IP address, the headers your browser sent, and any cookies it sent with them.` +
       (traced
         ? traces === 1
           ? " Every request also gets a trace, a record of the steps the server took to answer and how long each took."
           : ` ${capitalize(traced)} also gets a trace, a record of the steps the server took to answer and how long each took.`
         : "") +
-      " The site's owner reads these logs to find what went wrong. They go to no one else, and the site does not use them to count or follow readers.",
+      " The site’s owner reads these logs to find what went wrong. They go to no one else, and the site does not use them to count or follow readers.",
   );
   if (analytics !== false) {
     every.push(
-      "Cloudflare Web Analytics counts page views and how fast pages load. It sets no cookie, and Cloudflare says it does not collect visitors' personal data." +
+      "Cloudflare Web Analytics counts page views and how fast pages load. It sets no cookie, and Cloudflare says it does not collect visitors’ personal data." +
         (analytics.except ? ` It is off on ${analytics.except}.` : ""),
     );
   }
   if (errorReports) {
     every.push(
-      "When the server hits an error, a report goes to Sentry. It says what failed and which page, by path, and carries no IP address, cookie, email address or anything else that identifies you. No Sentry script runs in your browser.",
+      "When the server hits an error, a report goes to Sentry. It says what failed and which page, by path, and carries no IP address, cookie, email address, or anything else that identifies you. No Sentry script runs in your browser.",
     );
   }
   if (missingPages !== false) {
     every.push(
-      `When someone asks for a page that does not exist, the site counts it by its path (nothing after a question mark), the site that linked to it and the day. The count holds no IP address and no browser name, and it is deleted after ${missingPages.days} days.`,
+      `When someone asks for a page that does not exist, the site counts it by its path (nothing after a question mark), the site that linked to it, and the day. The count holds no IP address and no browser name, and it is deleted after ${missingPages.days} days.`,
     );
   }
   if (browserReports) {
     every.push(
-      "Your browser may report to this site that it blocked something a page tried to load, and how long its slowest click or key press took. A report names the page and the element involved and carries no IP address, cookie or identifier. It is written to the same log as above and stored nowhere else.",
+      "Your browser may report to this site that it blocked something a page tried to load, and how long its slowest click or key press took. A report names the page and the element involved and carries no IP address, cookie, or identifier. It is written to the same log as above and stored nowhere else.",
     );
   }
   sections.push(section("every-visit", "What Every Visit Leaves", [every]));
@@ -304,11 +304,11 @@ export function privacyPolicy(options) {
   );
 
   const who = [
-    "Cloudflare runs the site: the servers, the database, the file storage, the logs and the page counts above.",
+    "Cloudflare runs the site: the servers, the database, the file storage, the logs, and the page counts above.",
     ...(errorReports ? ["Sentry receives the error reports above."] : []),
     ...(backups
       ? [
-          "Amazon Web Services stores a nightly backup copy of the site's database and files, encrypted, in a private storage bucket. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.",
+          "Amazon Web Services stores a nightly backup copy of the site’s database and files, encrypted, in a private storage bucket. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.",
         ]
       : []),
     ...recipients.map(
@@ -321,12 +321,12 @@ export function privacyPolicy(options) {
   sections.push(
     section("kept", "How Long It Is Kept", [
       [
-        `Cloudflare's ${traced ? "logs and traces" : "logs"}: ${LOG_RETENTION_DAYS} days.`,
+        `Cloudflare’s ${traced ? "logs and traces" : "logs"}: ${LOG_RETENTION_DAYS} days.`,
         ...(missingPages === false ? [] : [`The missing-page count: ${missingPages.days} days.`]),
         ...retention,
         ...(backups
           ? [
-              "Backup copies: 14 days for each night's, 56 days for the first of each week and about six months for the first of each month. Deleting something from the site does not change a backup already made.",
+              "Backup copies: 14 days for each night’s, 56 days for the first of each week, and about six months for the first of each month. Deleting something from the site does not change a backup already made.",
             ]
           : []),
       ],
