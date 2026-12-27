@@ -94,7 +94,7 @@ test("a part the site does not run is left out by its option, and its retention 
 test("backups are named as a recipient and a retention line, and a site without them says neither", () => {
   const html = text(privacyPolicy(base));
   assert.match(html, /Amazon Web Services stores a nightly backup copy/);
-  assert.match(html, /Backup copies: 14 days for each night&#39;s, 56 days/);
+  assert.match(html, /Backup copies: 14 days for each night’s, 56 days/);
   assert.doesNotMatch(text(privacyPolicy({ ...base, backups: false })), /Amazon|Backup copies/);
 });
 

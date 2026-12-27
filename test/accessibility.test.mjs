@@ -22,7 +22,7 @@ test("the statement says the site is built to be accessible and tested, never th
     /^Example is built to be accessible and is tested with screen-reader and keyboard tools\./,
   );
   assert.match(body, /- The map has no text alternative\./);
-  assert.match(body, /\[the contact page\]\(\/contact\) and we'll fix it/);
+  assert.match(body, /\[the contact page\]\(\/contact\) and we’ll fix it/);
   assert.match(body, /last reviewed on October 31, 2026\./);
   assert.ok(!/conform|have not tested/i.test(body));
   assert.ok(!accessibilityStatement(input).body.includes("Known Limitations"));
