@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+### Patch Changes
+
+- The shared Privacy and Accessibility text uses the Oxford comma and curly apostrophes throughout.
+
 ## 1.2.0
 
 ### Minor Changes
