@@ -160,7 +160,7 @@ const SMALL_WORDS = /^(?:an?|and|as|at|but|by|for|from|in|nor|of|on|or|the|to|wi
 
 /**
  * A site's own section title in Title Case like the shared ones: "What you read and write" is "What You Read and Write".
- * Letters already capital stay, so a name keeps its own spelling.
+ * A word with a capital in it is a name and stays as it is.
  * @param {string} title
  * @returns {string}
  */
@@ -168,7 +168,9 @@ function headingCase(title) {
   const words = title.split(" ");
   return words
     .map((word, i) =>
-      i > 0 && i < words.length - 1 && SMALL_WORDS.test(word) ? word : capitalize(word),
+      /[A-Z]/.test(word) || (i > 0 && i < words.length - 1 && SMALL_WORDS.test(word))
+        ? word
+        : capitalize(word),
     )
     .join(" ");
 }

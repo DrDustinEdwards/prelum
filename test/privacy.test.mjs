@@ -36,6 +36,18 @@ test("every site gets the same sections in the same order, with its features bet
     "The Mailing List",
   ]);
   assert.equal(titles(withList).length, 8);
+  const ownTitles = ["What you read and write", "The iPhone app", "Who we write to"].map(
+    (title, i) => ({
+      id: `own-${i}`,
+      title,
+      blocks: ["x"],
+    }),
+  );
+  assert.deepEqual(titles(privacyPolicy({ ...base, features: ownTitles })).slice(2, 5), [
+    "What You Read and Write",
+    "The iPhone App",
+    "Who We Write To",
+  ]);
 });
 
 test("the baseline says what the code does: 7-day logs, one trace in ten, a cookieless count, scrubbed error reports", () => {
