@@ -52,3 +52,37 @@ test("the report of a large site arrives whole through a pipe, summary line last
     server.close();
   }
 });
+
+test("prelum-content counts a page that refused the crawl (403, 429) as not read, never as passed", async () => {
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    if (path === "/sitemap.xml") {
+      res.setHeader("content-type", "application/xml");
+      res.end(
+        `<urlset>${["/", "/refused", "/busy"].map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`,
+      );
+      return;
+    }
+    res.writeHead(path === "/refused" ? 403 : path === "/busy" ? 429 : 200, {
+      "content-type": "text/html",
+    });
+    res.end(`<!doctype html><html lang="en"><head><title>Home</title></head><body></body></html>`);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
+  const origin = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`;
+  try {
+    const content = new URL("../bin/content.mjs", import.meta.url).pathname;
+    const child = spawn(process.execPath, [content, "--origin", origin], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => (out += chunk));
+    await new Promise((resolve) => child.on("close", resolve));
+    assert.match(out, /\/refused could not measure: answered 403/);
+    assert.match(out, /\/busy could not measure: answered 429/);
+    assert.match(out, /, 2 not read\n$/);
+  } finally {
+    server.close();
+  }
+});

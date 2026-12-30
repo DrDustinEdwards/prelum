@@ -235,3 +235,13 @@ test("a static site's copies are written at build and served as files, with no p
   const browser = await files(new Request(`${ORIGIN}/`, { headers: { Accept: "text/html" } }));
   assert.match(browser.headers.get("Link") ?? "", /index\.md>; rel="alternate"/);
 });
+
+test("writeMarkdownCopies: a sitemap that is there and cannot be read is an error, not an empty one", async () => {
+  const { mkdtemp, mkdir } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(join(tmpdir(), "prelum-md-"));
+  await mkdir(join(dir, "sitemap.xml"));
+  const { writeMarkdownCopies } = await import("../markdown-files.mjs");
+  await assert.rejects(writeMarkdownCopies({ dir, origin: ORIGIN }), { code: "EISDIR" });
+});

@@ -37,7 +37,8 @@
 // included (/x?tab=a, for a chart behind a tab); each --start URL is opened first in every browser context, so a demo route that
 // sets a session cookie opens the pages behind it. A page the browser could not open is titled G: an error when it answers 200
 // with an empty body or lands on a sign-in page (its charts were never read), a warning otherwise. Exits 0 with no errors, 1 with
-// any, and 2 when it could not run: the site or its sitemap does not answer, no page opened, or no browser started.
+// any, 2 when it could not run: the site or its sitemap does not answer, --chart-kb is not a number, no page opened, or no
+// browser started, and 3 when nothing failed but some pages were not measured.
 //
 // Needs playwright-core and axe-core (optional peers); when they are not installed it installs the pinned versions into a
 // cache directory once, so the scoreboard's bare install can run it. It drives Playwright's Chromium when installed, else
@@ -71,6 +72,11 @@ if (!values.origin) {
   console.error(
     "usage: prelum-chart-audit --origin https://example.com [--from https://preview.example] [--max-pages 1500] [--chart-kb 100] [--no-strict-frame] [--pages <file | a,b>] [--start <url>]...",
   );
+  process.exit(2);
+}
+// A budget that is not a number would compare false with every drawing, so D6 would pass them all.
+if (!/^\d+(\.\d+)?$/.test(values["chart-kb"])) {
+  console.error(`prelum-chart-audit: --chart-kb must be a number, not "${values["chart-kb"]}"`);
   process.exit(2);
 }
 const origin = new URL(values.origin).origin;
@@ -139,6 +145,8 @@ for (const page of pages) {
     enqueue(page.url);
   else if (page.status >= 300 && page.status < 400 && page.location)
     enqueue(new URL(page.location, page.url).href);
+  // A page the crawl could not fetch is opened too: the browser reads it, or it is reported as not measured, never dropped.
+  else if ([0, 403, 429].includes(page.status) || page.status >= 500) enqueue(page.url);
 }
 
 let browser;
