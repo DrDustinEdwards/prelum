@@ -42,6 +42,10 @@ export function standardFiles({
     if (request.method !== "GET" && request.method !== "HEAD") return null;
     const path = new URL(request.url).pathname;
     const plain = { origin, request, ...(preview ? { preview: preview(request) } : {}) };
+    const copy = preview
+      ? preview(request)
+      : new URL(request.url).origin !== new URL(origin).origin;
+    const unkept = copy ? { "Cache-Control": "no-store" } : undefined;
     if (path === "/robots.txt") return robotsResponse({ ...robots, disallow, ...plain });
     if (path === "/ai.txt" && ai) {
       const who = typeof ai === "function" ? await ai(request) : ai;
@@ -50,9 +54,10 @@ export function standardFiles({
     if (path === "/site.webmanifest" && manifest)
       return webManifestResponse(
         typeof manifest === "function" ? await manifest(request) : manifest,
+        unkept,
       );
     if (indexNowKey && path === `/${indexNowKey}.txt`)
-      return keyFileResponse(indexNowKey, { "Cache-Control": "public, max-age=86400" });
+      return keyFileResponse(indexNowKey, unkept ?? { "Cache-Control": "public, max-age=86400" });
     const file = Object.hasOwn(verification, path) ? verification[path] : undefined;
     if (file !== undefined) return verificationFileResponse(file);
     return null;

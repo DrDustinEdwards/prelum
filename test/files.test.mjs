@@ -21,6 +21,12 @@ test("each standard file answers at its path, and a preview copy is told to stay
   const copy = await at("https://example.workers.dev/robots.txt");
   assert.equal(copy?.headers.get("Cache-Control"), "no-store");
   assert.match(String(await copy?.text()), /Disallow: \/\n/);
+  for (const path of ["site.webmanifest", "0123456789abcdef.txt"])
+    assert.equal(
+      (await at(`https://example.workers.dev/${path}`))?.headers.get("Cache-Control"),
+      "no-store",
+      path,
+    );
   assert.equal((await at("https://example.com/ai.txt"))?.headers.get("X-Robots-Tag"), "noindex");
   const manifest = await at("https://example.com/site.webmanifest");
   assert.equal(manifest?.headers.get("Content-Type"), "application/manifest+json; charset=utf-8");

@@ -121,7 +121,7 @@ const isHtml = (response) =>
  *   naming its copy, so an agent can find it.
  * - `/llms-full.txt`, where the site answers 404: the site's llms.txt title, summary and intro, then every page in its
  *   sitemap (`<sitemapindex>` followed one level) as `markdownPage` writes it, pages marked noindex left out. It is kept in
- *   the Cache API for the plain-text cache lifetime.
+ *   the Cache API for the plain-text cache lifetime, unless a part of it could not be read (a 5xx or 429).
  *
  * The copy keeps the page's headers (its cache policy, the security headers) apart from those describing the HTML. A
  * redirect is followed within the site, up to twice. Only GET and HEAD are touched.
@@ -186,11 +186,17 @@ export function markdownCopies(fetch, options) {
     if (kept) return kept;
 
     const anonymous = new Request(new URL("/", request.url)); // the shared file never carries the first visitor's Cookie or language
-    const guide = await fetch(htmlRequest(anonymous, "/llms.txt"), env, ctx);
+    // A part that could not be read leaves the file short, so such a build is neither kept nor cacheable.
+    let failed = false;
+    const answered = (/** @type {Response} */ response) => {
+      if (response.status >= 500 || response.status === 429) failed = true;
+      return response;
+    };
+    const guide = answered(await fetch(htmlRequest(anonymous, "/llms.txt"), env, ctx));
     const { title, summary, intro } = llmsHeaderOf(guide.ok ? await guide.text() : "", origin);
 
     const read = async (/** @type {string} */ path) => {
-      const response = await fetch(htmlRequest(anonymous, path), env, ctx);
+      const response = answered(await fetch(htmlRequest(anonymous, path), env, ctx));
       return response.ok ? await response.text() : "";
     };
     const entries = await readSitemapTree(
@@ -208,13 +214,15 @@ export function markdownCopies(fetch, options) {
       while (next < paths.length) {
         const at = next++;
         const path = paths[at] ?? "/";
-        const response = await page(anonymous, path, env, ctx);
+        const response = answered(await page(anonymous, path, env, ctx));
         if (!isHtml(response)) {
           void response.body?.cancel();
           continue;
         }
         const facts = htmlToMarkdown(await response.text(), { base: `${origin}${path}` });
-        if (facts.noindex) continue;
+        // A preview may send the header on every page to stay out of search, so there only the meta tag counts.
+        const header = preview ? "" : (response.headers.get("X-Robots-Tag") ?? "");
+        if (facts.noindex || /\bnoindex\b/i.test(header)) continue;
         pages[at] = { ...facts, url: facts.canonical ?? `${origin}${path}` };
       }
     };
@@ -229,9 +237,12 @@ export function markdownCopies(fetch, options) {
       origin,
       request,
       noindex: true,
-      headers: { Link: `<${origin}/>; rel="canonical"` },
+      headers: {
+        Link: `<${origin}/>; rel="canonical"`,
+        ...(failed ? { "Cache-Control": "no-store" } : {}),
+      },
     });
-    if (cache && !preview) {
+    if (cache && !preview && !failed) {
       const stored = cache.put(key, response.clone());
       if (ctx?.waitUntil) ctx.waitUntil(stored);
       else await stored;

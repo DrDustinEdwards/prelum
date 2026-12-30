@@ -291,6 +291,13 @@ test("frontmatter blocks: a write changes only the block it names, and every oth
   assert.equal(setRawKey(front, "draft", "true"), front.replace("draft: false", "draft: true"));
   assert.equal(setRawKey(front, "draft", "false"), front);
   assert.equal(setRawKey("title: x", "draft", "true"), "title: x\ndraft: true");
+  for (const eol of ["\n", "\r\n"]) {
+    const empty = splitSource(`---${eol}---${eol}Body`);
+    assert.equal(
+      joinSource({ ...empty, front: setRawKey("", "draft", "true") }),
+      `---${eol}draft: true${eol}---${eol}Body`,
+    );
+  }
   assert.equal(
     setBlock(front, "key_takeaways", ["key_takeaways:", '  - "One"']),
     front.replace('key_takeaways:\n  - "First."\n  - "Second."', 'key_takeaways:\n  - "One"'),

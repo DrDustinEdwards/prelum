@@ -115,7 +115,8 @@ findings by check.
 
 `crawlSite` is the crawl, with its `fetch` passed in so a scheduled job (Capsid's, against each live site) runs it as it is and
 a test fakes it. It reads the sitemap (a sitemap index one level down), fetches each URL with `redirect: "manual"` and follows up
-to five hops itself so a chain is seen, then fetches every same-origin link target the sitemap left out, and reads `/robots.txt` (its text is `robots`, which `auditPages` takes), at most `maxPages` (200) fetches in all. A failed fetch is a page with status 0, never a throw. It
+to five hops itself so a chain is seen, then fetches every same-origin link target the sitemap left out, and reads `/robots.txt` (its text is `robots`, which `auditPages` takes), at most `maxPages` (200) fetches in all. A failed fetch is a page with status 0, never a throw. Each request is given 30 seconds, and `truncated` and `failedSitemaps`
+say what was left unaudited. It
 runs in a Worker or Node; a browser's fetch hides a manual redirect's status.
 
 ```js
@@ -261,7 +262,7 @@ becomes the title, scripts, controls, navigation, drawings and hidden parts are 
 stay, links become absolute), written by `markdownPage` with the canonical link. Every HTML page gains `Vary: Accept` and a
 `Link: rel="alternate"; type="text/markdown"` header naming its copy. Where the site answers `/llms-full.txt` with a 404, the
 wrapper builds it from llms.txt's header and the sitemap's pages (at most `llmsFull`, 200 by default; noindex pages left out)
-and keeps it in the Cache API for an hour. A site's own `.md` route, its own negotiation and its own llms-full.txt win: the
+and keeps it in the Cache API for an hour, unless a part of it answered 5xx or 429. A site's own `.md` route, its own negotiation and its own llms-full.txt win: the
 wrapper fills in only what the site answers 404 (or HTML) for. `skip(path)` leaves pages out, and `llmsFullSkip(path)` keeps pages that have a copy out of llms-full.txt (a catalog of records, say). `siteMarkdown: false` says the site answers no `.md` path itself, so a copy is made without first asking the site (which a site that counts its 404s would count). It needs the optional peers
 `htmlparser2`, `hastscript`, `hast-util-to-mdast`, `mdast-util-to-markdown` and `mdast-util-gfm` (about 63 KB gzipped in a Worker).
 

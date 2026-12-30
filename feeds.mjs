@@ -135,7 +135,7 @@ export function atomEntry(post, origin, itemPath = DEFAULT_ITEM_PATH) {
     "    <entry>",
     `      <title>${escapeXml(post.title)}</title>`,
     `      <link href="${escapeXml(url)}" rel="alternate" type="text/html" />`,
-    `      <id>${escapeXml(post.guid ?? url)}</id>`,
+    `      <id>${escapeXml(post.guid || url)}</id>`,
     // An entry with no `updated` is invalid Atom, hence the epoch fallback.
     `      <updated>${(updated ?? new Date(0)).toISOString()}</updated>`,
     published ? `      <published>${published.toISOString()}</published>` : null,
@@ -212,7 +212,7 @@ ${entries}
  */
 export function feedItem(post, origin, itemPath = DEFAULT_ITEM_PATH) {
   return {
-    id: post.guid ?? `${origin}${itemPath}/${post.slug}`,
+    id: post.guid || `${origin}${itemPath}/${post.slug}`,
     url: `${origin}${itemPath}/${post.slug}`,
     title: post.title,
     // JSON Feed 1.1 requires content_html or content_text on every item.

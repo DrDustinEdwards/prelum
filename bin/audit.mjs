@@ -40,14 +40,26 @@ if (!(home instanceof Response) || home.status >= 500) {
   );
   process.exit(2);
 }
-const { pages, sitemap, robots, lastmods } = await crawlSite({
+const { pages, sitemap, robots, lastmods, truncated, failedSitemaps } = await crawlSite({
   origin,
   fetch: fetcher,
   maxPages: Number(values["max-pages"]),
 });
 const preview = new URL(from || origin).hostname.endsWith(".workers.dev");
 const report = auditPages(pages, { origin, sitemap, robots, lastmods, preview });
-for (const finding of await auditIcons({ origin, fetch: fetcher })) {
+const unread = failedSitemaps.map((url) => ({
+  url,
+  check: "sitemap-unread",
+  detail: "the sitemap did not load, so the pages it lists were not audited",
+}));
+if (truncated)
+  unread.push({
+    url: origin,
+    check: "max-pages",
+    detail: `--max-pages ${values["max-pages"]} was reached, so the rest of the pages were not audited`,
+  });
+const missed = unread.map((each) => ({ ...each, severity: /** @type {const} */ ("unmeasured") }));
+for (const finding of [...missed, ...(await auditIcons({ origin, fetch: fetcher }))]) {
   report.findings.push(finding);
   report.summary[finding.check] = (report.summary[finding.check] ?? 0) + 1;
 }
