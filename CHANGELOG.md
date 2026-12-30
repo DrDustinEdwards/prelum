@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.3
+
+### Patch Changes
+
+- `rerenderEach` carries on when `onError` itself throws, and logs that error. `slugify` cuts a single word longer than `max` at `max`, not one character short. `chartBlock` keeps data rows that start with three backticks, using a longer fence, and `imagesWithoutAlt` reads that fence. A specimen build that fails part way can be run again.
+- `markdownCopies` no longer caches an llms-full.txt that was built while a part of it answered 5xx or 429 (it is sent `no-store`), and leaves out a page whose `X-Robots-Tag` says noindex. `crawlSite` gives each request 30 seconds and returns `truncated` and `failedSitemaps`, and `prelum-audit` reports both as not measured. A field written into an empty frontmatter header keeps the closing `---` on its own line. `standardFiles` sends the web manifest and the IndexNow key file `no-store` on a preview. An empty feed `guid` falls back to the link in Atom and JSON Feed, as in RSS.
+- The audit commands no longer pass what they could not check. `prelum-chart-audit` opens a page the crawl could not fetch (no answer, 403, 429, or a server error) and reports it as not measured if the browser cannot read it either, and reports D5 as not measured when its second load of a page fails. `prelum-content` counts a 403 or 429 page as not read. `--chart-kb` and `prelum-indexnow --days` refuse a value that is not a number, `prelum-indexnow` warns when the sitemap file is missing, and `prelum-markdown` and `prelum-lastmod` fail on a file they cannot read.
+
 ## 1.2.2
 
 ### Patch Changes
