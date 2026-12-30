@@ -28,18 +28,30 @@ if (!values.origin || !values.key || !values.sitemap) {
   );
   process.exit(2);
 }
+// A window that is not a number would leave out every dated page, and read as nothing having changed.
+if (!/^\d+(\.\d+)?$/.test(values.days)) {
+  console.error(`prelum-indexnow: --days must be a number, not "${values.days}"`);
+  process.exit(2);
+}
 const origin = values.origin.replace(/\/$/, "");
 // A sitemap index is followed one level; each child is the file of that name beside the index.
 const sitemapDir = dirname(values.sitemap);
+let missing = false;
 const readLocal = async (/** @type {string} */ url) => {
   const file = url === values.sitemap ? url : join(sitemapDir, basename(new URL(url).pathname));
-  return existsSync(file) ? readFileSync(file, "utf8") : "";
+  if (existsSync(file)) return readFileSync(file, "utf8");
+  missing = true;
+  console.log(
+    `::warning::prelum-indexnow: there is no sitemap at ${file}, so its pages were not sent.`,
+  );
+  return "";
 };
 const urls = recentEntryUrls(await readSitemapTree(readLocal, values.sitemap), {
   days: Number(values.days),
 });
-if (urls.length === 0) console.log("prelum-indexnow: no page changed; nothing sent.");
-else if (await submitIndexNow({ origin, key: values.key, urls }))
+if (urls.length === 0) {
+  if (!missing) console.log("prelum-indexnow: no page changed; nothing sent.");
+} else if (await submitIndexNow({ origin, key: values.key, urls }))
   console.log(`prelum-indexnow: sent ${urls.length} URL(s) to IndexNow.`);
 else
   console.log(

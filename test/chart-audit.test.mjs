@@ -349,3 +349,74 @@ test("prelum-chart-audit fails a run whose every page is behind sign-in, and doe
     server.close();
   }
 });
+
+/** Runs the bin to its end. @param {string[]} args @returns {Promise<{ code: number | null, output: string }>} */
+const run = (args) =>
+  new Promise((resolve) => {
+    let output = "";
+    const child = spawn(process.execPath, [bin, ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.on("data", (chunk) => (output += chunk));
+    child.stderr.on("data", (chunk) => (output += chunk));
+    child.on("close", (code) => resolve({ code, output }));
+  });
+
+test("prelum-chart-audit reports what it could not read as not measured, never as a pass", async () => {
+  // Pages the crawl could not fetch were dropped, and a second load that failed read as a chart that did not shift.
+  let loads = 0;
+  const server = createServer((request, response) => {
+    const origin = `http://${request.headers.host}`;
+    const path = new URL(request.url ?? "/", origin).pathname;
+    if (path === "/sitemap.xml") {
+      response.writeHead(200, { "content-type": "application/xml" });
+      response.end(
+        `<urlset>${["/", "/down", "/busy", "/refused"].map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`,
+      );
+      return;
+    }
+    if (path === "/charts.css") {
+      response.writeHead(200, { "content-type": "text/css" });
+      response.end(site["/charts.css"]);
+      return;
+    }
+    // Its second chart changes size far below the screen, so the page is loaded again, and that load fails.
+    const resizes = page(
+      `${frame("a", chart("First"))}<div style="height:3000px"></div>${frame("b", chart("Second"))}`,
+      `<script>addEventListener("load", () => setTimeout(() => { document.getElementById("b").style.minHeight = "900px"; }, 100));</script>`,
+    );
+    const status =
+      { "/": 200, "/down": 503, "/busy": 429, "/refused": 403 }[path] ??
+      (path === "/resizes" ? (++loads === 2 ? 500 : 200) : 404);
+    response.writeHead(status, { "content-type": "text/html" });
+    response.end(path === "/resizes" ? resizes : page("<p>No charts here.</p>"));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
+  const address = server.address();
+  const origin = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+  try {
+    const { output } = await run(["--origin", origin, "--pages", "/resizes"]);
+    for (const [path, detail] of [
+      ["/down", "answered 503"],
+      ["/busy", "answered 429"],
+      ["/refused", "answered 403"],
+    ])
+      assert.ok(
+        output.includes(`::notice title=G::${origin}${path} could not measure`) &&
+          output.includes(detail),
+        output,
+      );
+    assert.ok(
+      output.includes(`::notice title=D5::${origin}/resizes could not measure: at 1280 px`),
+      output,
+    );
+    const passing = await run(["--origin", origin]);
+    assert.equal(passing.code, 3, passing.output);
+  } finally {
+    server.close();
+  }
+});
+
+test("prelum-chart-audit refuses a --chart-kb that is not a number, rather than turning D6 off", async () => {
+  const { code, output } = await run(["--origin", "http://127.0.0.1:1", "--chart-kb", "100kb"]);
+  assert.equal(code, 2, output);
+  assert.match(output, /--chart-kb must be a number, not "100kb"/);
+});

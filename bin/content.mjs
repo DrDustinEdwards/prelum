@@ -37,8 +37,9 @@ if (read.length === 0) {
   process.exit(2);
 }
 const findings = auditContent(read);
-// A sitemap page that did not answer or answered a server error was not read: not measured, never passed by leaving it out.
-const unread = pages.filter((page) => page.status === 0 || page.status >= 500);
+// A page that did not answer, refused the crawl (403, 429) or answered a server error was not read: not measured, never
+// passed by leaving it out.
+const unread = pages.filter((page) => [0, 403, 429].includes(page.status) || page.status >= 500);
 for (const f of findings) console.log(annotation(f.severity, f.check, `${f.url} ${f.detail}`));
 for (const page of unread)
   console.log(

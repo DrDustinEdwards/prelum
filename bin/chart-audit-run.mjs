@@ -65,7 +65,7 @@ export function createAuditor(env) {
     /** @type {Finding[]} */
     const out = [];
     const add = (
-      /** @type {"error" | "warning"} */ severity,
+      /** @type {Finding["severity"]} */ severity,
       /** @type {string} */ item,
       /** @type {string} */ detail,
     ) => out.push({ severity, item, url, detail });
@@ -181,7 +181,15 @@ export function createAuditor(env) {
       [NARROW, narrow],
     ])) {
       const score = total(pass.shifts);
-      if (score < D5_LIMIT) continue;
+      if (score < D5_LIMIT) {
+        if (pass.unreloaded)
+          add(
+            "unmeasured",
+            "D5",
+            `at ${width} px, the page did not load again, so a chart that resized out of sight was not checked for layout shift`,
+          );
+        continue;
+      }
       const worst = [...pass.shifts].sort((a, b) => b.value - a.value)[0];
       add(
         "error",
@@ -280,6 +288,7 @@ export function createAuditor(env) {
       const result = { units, ...(await page.evaluate(readStrays, libraries)) };
       /** @type {Array<{ t: number, value: number, moved: string }>} */
       let shifts = [];
+      let unreloaded = false;
       if (pinned && result.units.length > 0) {
         // A site may enhance its charts late (a dashboard can take seconds): the shifts are read once two seconds
         // pass with none.
@@ -297,7 +306,8 @@ export function createAuditor(env) {
         for (const [index, last] of [...unseen].slice(0, 3)) {
           if (total(shifts) >= D5_LIMIT) break;
           const again = await reloadPinned(context, url, index, last);
-          if (total(again) > total(shifts)) shifts = again;
+          if (!again) unreloaded = true;
+          else if (total(again) > total(shifts)) shifts = again;
         }
       }
       for (const url of scriptUrls)
@@ -309,7 +319,7 @@ export function createAuditor(env) {
               .then((r) => r.text())
               .catch(() => ""),
           );
-      return { ...result, shifts, scripts: scriptUrls };
+      return { ...result, shifts, unreloaded, scripts: scriptUrls };
     } finally {
       await page.close();
     }
@@ -349,19 +359,21 @@ export function createAuditor(env) {
 
   /**
    * Loads a page again with its index-th chart held in view (D5), until a second past the time it last changed size in the first
-   * load and then two quiet seconds; its chart shifts.
+   * load and then two quiet seconds; its chart shifts, or null when the page did not load again.
    * @param {BrowserContext} context @param {string} url @param {number} index @param {number} last
    */
   async function reloadPinned(context, url, index, last) {
     const page = await context.newPage();
     try {
       await page.addInitScript(pinChart, index);
-      await page.goto(served(url), { waitUntil: "load", timeout: 30_000 });
+      const response = await page.goto(served(url), { waitUntil: "load", timeout: 30_000 });
+      if (!response || response.status() >= 400 || (await response.body()).length === 0)
+        return null;
       await page.evaluate(quietShifts, Math.min(last + 1000, 10_000));
       await page.evaluate(stopPin);
       return await page.evaluate(readShifts, -1);
     } catch {
-      return [];
+      return null;
     } finally {
       await page.close();
     }

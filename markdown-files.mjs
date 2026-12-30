@@ -13,6 +13,16 @@ import { llmsFullDocument, markdownPage, markdownPath } from "./llms.mjs";
 import { htmlToMarkdown } from "./markdown-html.mjs";
 import { llmsHeaderOf } from "./markdown-copy.mjs";
 
+/** A file's text, or null when there is none; a file that is there and cannot be read is an error. @param {string} path */
+async function readIfThere(path) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 /**
  * A static site's Markdown copies, written at build time beside its pages: for each `.html` file in `dir` (the 404 page and
  * noindex pages left out), the page's copy at `markdownPath` of its address (`index.html` is `/index.md`, `about.html` and
@@ -53,7 +63,7 @@ export async function writeMarkdownCopies({ dir, origin, skip = () => false }) {
     await writeFile(join(dir, markdownPath(address).slice(1)), markdownPage(page));
     pages.set(address.replace(/\/$/, "") || "/", page);
   }
-  const read = (/** @type {string} */ name) => readFile(join(dir, name), "utf8").catch(() => "");
+  const read = async (/** @type {string} */ name) => (await readIfThere(join(dir, name))) ?? "";
   const order = sitemapLocs(await read("sitemap.xml")).map(
     (loc) => new URL(loc, base).pathname.replace(/\/$/, "") || "/",
   );
@@ -96,7 +106,7 @@ export async function writeSitemapLastmod({ dir, origin, previous, today, ignore
   const pages = [];
   for (const loc of sitemapLocs(sitemap)) {
     const path = decoded(new URL(loc, base).pathname);
-    const copy = await readFile(join(dir, markdownPath(path).slice(1)), "utf8").catch(() => null);
+    const copy = await readIfThere(join(dir, markdownPath(path).slice(1)));
     if (copy !== null) pages.push([path, copy]);
   }
   const record = pageDates(pages, await readPageRecord(previous ?? `${base}/build.json`), day, {

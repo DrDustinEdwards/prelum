@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 import { recentSitemapUrls, submitIndexNow, submitIndexNowIfChanged } from "../indexnow.mjs";
@@ -164,4 +165,21 @@ test("submitIndexNow: when every engine answers 429 it waits and tries the round
     false,
   );
   assert.deepEqual(waits, []);
+});
+
+test("prelum-indexnow: a missing sitemap is a warning, not 'no page changed', and --days must be a number", () => {
+  const bin = new URL("../bin/indexnow.mjs", import.meta.url).pathname;
+  const run = (/** @type {string[]} */ ...extra) =>
+    spawnSync(
+      process.execPath,
+      [bin, "--origin", "https://example.com", "--key", "k", "--sitemap", "/none.xml", ...extra],
+      { encoding: "utf8" },
+    );
+  const missing = run();
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.match(missing.stdout, /^::warning::prelum-indexnow: there is no sitemap at \/none\.xml/);
+  assert.doesNotMatch(missing.stdout, /no page changed/);
+  const bad = run("--days", "two");
+  assert.equal(bad.status, 2, bad.stdout);
+  assert.match(bad.stderr, /--days must be a number, not "two"/);
 });

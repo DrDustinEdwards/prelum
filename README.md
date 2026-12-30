@@ -187,7 +187,8 @@ ancestor with text of its own holds a digit). Otherwise it is a B18 error.
 
 `--pages` adds pages the crawl cannot find (a file of URLs or paths, one per line, or a comma list), and each `--start <url>`
 is opened first in every browser context, so a demo route that sets a session cookie (Foxhound's `/demos/dashboard`) opens the
-pages behind it. It exits 0 with no errors, 1 with any, 2 when it could not run. `playwright-core` and `axe-core` are optional
+pages behind it. It exits 0 with no errors, 1 with any, 2 when it could not run, and 3 when nothing failed but some pages were not
+measured. `playwright-core` and `axe-core` are optional
 peers; without them it installs the pinned versions into a cache directory once. It drives Playwright's Chromium, else the
 system Chrome, else `CHART_AUDIT_CHROME`.
 
