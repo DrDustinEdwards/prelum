@@ -249,3 +249,24 @@ test("unclosed container directives are refused by the scan, in linear time", ()
   ].join("\n");
   assert.doesNotThrow(() => assertScan("a.md", nested, 100, DEFAULT_SCAN_LIMITS));
 });
+
+test("a crawl names the sitemap files that did not load, and gives every request a time limit", async () => {
+  /** @type {boolean[]} */
+  const limited = [];
+  /** @type {typeof fetch} */
+  const fake = async (input, init) => {
+    limited.push(init?.signal instanceof AbortSignal);
+    const { pathname } = new URL(String(input));
+    if (pathname === "/sitemap.xml")
+      return new Response(
+        `<sitemapindex><sitemap><loc>${ORIGIN}/pages.xml</loc></sitemap><sitemap><loc>${ORIGIN}/posts.xml</loc></sitemap></sitemapindex>`,
+      );
+    if (pathname === "/pages.xml")
+      return new Response(`<urlset><url><loc>${ORIGIN}/</loc></url></urlset>`);
+    return new Response("Down", { status: pathname === "/" ? 200 : 503 });
+  };
+  const { truncated, failedSitemaps } = await crawlSite({ origin: ORIGIN, fetch: fake });
+  assert.equal(truncated, false);
+  assert.deepEqual(failedSitemaps, [`${ORIGIN}/posts.xml`]);
+  assert.ok(limited.length > 0 && limited.every(Boolean));
+});

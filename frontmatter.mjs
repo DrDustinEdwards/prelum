@@ -39,7 +39,10 @@ export function splitSource(source) {
  * @param {Split} s
  */
 export function joinSource(s) {
-  return s.front === null ? s.body : `${s.open}${s.front}${s.close}${s.body}`;
+  if (s.front === null) return s.body;
+  // An empty header's fences touch, so a header written into one needs its own line break before the closing fence.
+  const gap = s.front && s.close.startsWith("---") ? (s.open.endsWith("\r\n") ? "\r\n" : "\n") : "";
+  return `${s.open}${s.front}${gap}${s.close}${s.body}`;
 }
 
 /** @typedef {{ key: string | null, lines: string[] }} Block */
@@ -190,7 +193,7 @@ export function setRawKey(front, key, raw) {
 export function setBlock(front, key, lines) {
   // Edited as LF and written back in the source's own line ending.
   const crlf = front.includes("\r\n");
-  const all = blocks(front);
+  const all = front ? blocks(front) : [];
   const at = all.findIndex((b) => b.key === key);
   if (at >= 0) {
     const now = all[at]?.lines ?? [];

@@ -127,6 +127,11 @@ test("feeds: a stored guid is kept over the link, so a renamed post is not annou
   );
   assert.equal(one(entry, "id"), "urn:site:7");
   assert.equal(feedItem(jsonPost({ guid: "urn:x:1" }), ORIGIN).id, "urn:x:1");
+  // An empty guid is no guid: all three formats fall back to the link.
+  const link = `${ORIGIN}/writing/first`;
+  assert.equal(one(rssDocument(rssFeed([post({ guid: "" })])), "guid"), link);
+  assert.equal(one(one(atomDocument(atomFeed([post({ guid: "" })])), "entry"), "id"), link);
+  assert.equal(feedItem(jsonPost({ guid: "", slug: "first" }), ORIGIN).id, link);
 });
 
 test("feeds: an unreadable date is refused with the post and the value, never written as Invalid Date", () => {

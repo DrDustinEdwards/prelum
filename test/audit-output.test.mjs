@@ -53,6 +53,39 @@ test("the report of a large site arrives whole through a pipe, summary line last
   }
 });
 
+test("prelum-audit exits 3 and says so when --max-pages or a failed child sitemap left pages unaudited", async () => {
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    if (path === "/sitemap.xml") {
+      res.setHeader("content-type", "application/xml");
+      res.end(
+        `<sitemapindex>${["/pages.xml", "/posts.xml"].map((p) => `<sitemap><loc>${origin}${p}</loc></sitemap>`).join("")}</sitemapindex>`,
+      );
+    } else if (path === "/pages.xml") {
+      res.end(
+        `<urlset>${["/a", "/b"].map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`,
+      );
+    } else {
+      res.writeHead(path === "/posts.xml" ? 503 : 404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
+  const origin = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`;
+  try {
+    const child = spawn(process.execPath, [bin, "--origin", origin, "--max-pages", "1"], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => (out += chunk));
+    await new Promise((resolve) => child.on("close", resolve));
+    assert.match(out, /sitemap-unread.*posts\.xml could not measure/);
+    assert.match(out, /max-pages.*--max-pages 1 was reached/);
+  } finally {
+    server.close();
+  }
+});
+
 test("prelum-content counts a page that refused the crawl (403, 429) as not read, never as passed", async () => {
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;

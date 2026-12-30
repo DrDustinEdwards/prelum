@@ -111,6 +111,42 @@ test("llms-full.txt is built from llms.txt and the sitemap, without noindex page
   assert.doesNotMatch(full, /Private|Hush/);
 });
 
+test("llms-full.txt leaves out a page whose header says noindex, and a build with a part unread is not cached", async () => {
+  /** @type {Response[]} */
+  const kept = [];
+  const globals = /** @type {any} */ (globalThis);
+  globals.caches = {
+    default: {
+      match: async () => undefined,
+      put: async (/** @type {Request} */ _, /** @type {Response} */ response) =>
+        kept.push(response),
+    },
+  };
+  try {
+    let down = "";
+    const flaky = markdownCopies(
+      async (request) => {
+        const { pathname } = new URL(request.url);
+        if (pathname === down) return new Response("Down", { status: 503 });
+        const response = await site(request);
+        if (pathname === "/about") response.headers.set("X-Robots-Tag", "noindex");
+        return response;
+      },
+      { origin: ORIGIN },
+    );
+    const full = () => flaky(new Request(`${ORIGIN}/llms-full.txt`));
+    assert.doesNotMatch(await (await full()).text(), /# About\n/);
+    assert.equal(kept.length, 1);
+    for (const path of ["/llms.txt", "/sitemap.xml", "/about"]) {
+      down = path;
+      assert.equal((await full()).headers.get("Cache-Control"), "no-store", path);
+      assert.equal(kept.length, 1, path);
+    }
+  } finally {
+    delete globals.caches;
+  }
+});
+
 test("llms-full.txt is built without the first visitor's Cookie or language, and a sitemap index that lists itself ends", async () => {
   /** @type {(string | null)[]} */
   const seen = [];

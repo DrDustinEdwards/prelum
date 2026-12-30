@@ -424,7 +424,9 @@ test("the crawl follows a sitemap index and each redirect hop, checks unlisted l
     `sitemap-missing ${ORIGIN}/unlisted`,
     `sitemap-redirect ${ORIGIN}/old`,
   ]);
-  assert.equal((await crawlSite({ origin: ORIGIN, fetch: fake, maxPages: 2 })).pages.length, 2);
+  const cut = await crawlSite({ origin: ORIGIN, fetch: fake, maxPages: 2 });
+  assert.equal(cut.pages.length, 2);
+  assert.equal(cut.truncated, true);
 });
 
 test("a title is measured as Google draws it, in pixels: a cut fits with its ellipsis, and the audit counts an entity as the one character it stands for", () => {
