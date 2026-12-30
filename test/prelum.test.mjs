@@ -8,7 +8,8 @@ import test from "node:test";
 
 import { RENDER_VERSION } from "../render-version.mjs";
 import { siteMapSections } from "../site-map.mjs";
-import { storedRender } from "../stored-render.mjs";
+import { chartBlock, imagesWithoutAlt } from "../source.mjs";
+import { rerenderEach, storedRender } from "../stored-render.mjs";
 
 import {
   RRF_K,
@@ -513,4 +514,29 @@ test("storedRender: a body that no longer renders keeps its last stored HTML", a
     { render: async () => assert.fail("a current render is not rendered again") },
   );
   assert.equal(current.fresh, true);
+});
+
+test("rerenderEach: a throwing onError does not stop the rows after it", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const result = await rerenderEach([1, 2], {
+    render: async (row) => (row === 1 ? assert.fail("bad") : row),
+    save: async () => {},
+    onError: () => {
+      throw new Error("reporter down");
+    },
+  });
+  assert.deepEqual(result, { done: 1, failed: 1 });
+  assert.equal(logged.mock.callCount(), 1);
+});
+
+test("chartBlock keeps a data row that starts with three backticks", () => {
+  const block = chartBlock({
+    type: "bar",
+    x: "a",
+    y: ["b"],
+    alt: "z",
+    csv: "a,b\n```x,1\ny,2",
+  });
+  assert.ok(block.includes("````csv\na,b\n```x,1\ny,2\n````"), block);
+  assert.equal(imagesWithoutAlt(`${block}\n![](/a.png)`).length, 1);
 });

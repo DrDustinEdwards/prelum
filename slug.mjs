@@ -27,8 +27,8 @@ export function slugify(text, { max: wanted = Infinity } = {}) {
   if (slug.length <= max) return slug;
   // A whole word when the cut falls inside one; a single word longer than `max` is cut mid-word.
   const cut = slug.slice(0, max);
-  const whole = slug[max] === "-" ? cut : cut.slice(0, cut.lastIndexOf("-"));
-  return (whole || cut).replace(/-+$/, "");
+  const end = slug[max] === "-" ? max : cut.lastIndexOf("-");
+  return end > 0 ? cut.slice(0, end) : cut;
 }
 
 /**

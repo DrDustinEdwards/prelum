@@ -223,6 +223,11 @@ export async function buildSpecimen(outDir) {
   }
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
+  // First, so a build that fails part way leaves a directory the next one may delete.
+  writeFileSync(
+    join(outDir, "elements.json"),
+    `${JSON.stringify(elementIndex(elements, version), null, 2)}\n`,
+  );
   cpSync(join(HERE, "static"), outDir, { recursive: true });
   writeFileSync(
     join(outDir, "site.webmanifest"),
@@ -366,11 +371,6 @@ ${await outputsSection(version, elements.length + 1, priority)}
       version,
       scripts,
     }),
-  );
-
-  writeFileSync(
-    join(outDir, "elements.json"),
-    `${JSON.stringify(elementIndex(elements, version), null, 2)}\n`,
   );
 
   // security.txt (site-runtime), the IndexNow key file, and a sitemap of the one page, which the deploy hands to

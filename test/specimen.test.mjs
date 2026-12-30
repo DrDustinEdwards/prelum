@@ -2,7 +2,8 @@
 // :::diagram stays covered in test/render.test.mjs), and the built site carries the index Carrel reads and names Prelum's version.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import fs, { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -96,6 +97,22 @@ test("the built site carries the index generated from the sources, names Prelum'
     const page = readFileSync(join(out, "index.html"), "utf8");
     for (const element of elements)
       assert.ok(page.includes(`id="el-${element.id}"`), `index.html shows ${element.id}`);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("a build that fails part way leaves a directory the next build can replace", async (t) => {
+  const out = mkdtempSync(join(tmpdir(), "prelum-specimen-"));
+  try {
+    const copy = t.mock.method(fs, "copyFileSync", () => {
+      throw new Error("disk full");
+    });
+    syncBuiltinESMExports();
+    await assert.rejects(buildSpecimen(out), /disk full/);
+    copy.mock.restore();
+    syncBuiltinESMExports();
+    await buildSpecimen(out);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

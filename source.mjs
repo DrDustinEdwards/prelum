@@ -53,17 +53,16 @@ export function chartBlock({ type, x, y, title = "", alt, caption = "", csv }) {
   const attrs = [`type="${attr(type)}"`, `x="${attr(x)}"`, `y="${attr(y.join(","))}"`];
   if (title.trim()) attrs.push(`title="${attr(title)}"`);
   attrs.push(`alt="${attr(alt)}"`);
-  // A fence inside the data would end the block early; CSV never needs one.
-  const data = csv
-    .replace(/^﻿/, "")
-    .replace(/\r\n?/g, "\n")
-    .replace(/^```.*$/gm, "")
-    .trim();
+  const data = csv.replace(/^﻿/, "").replace(/\r\n?/g, "\n").trim();
+  // Longer than any backtick run that starts a line of the data, so no row closes the fence.
+  let fence = "```";
+  for (const [, run = ""] of data.matchAll(/^ {0,3}(`{3,})/gm))
+    if (run.length >= fence.length) fence = `${run}\``;
   return [
     `:::chart{${attrs.join(" ")}}`,
-    "```csv",
+    `${fence}csv`,
     data,
-    "```",
+    fence,
     ...(caption.trim() ? [caption.trim()] : []),
     ":::",
   ].join("\n");
@@ -181,7 +180,7 @@ export function imagesWithoutAlt(source) {
   let fence = null;
   body.split("\n").forEach((raw, i) => {
     const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(raw)?.[1];
-    if (marker && (fence === null || marker[0] === fence[0])) {
+    if (marker && (fence === null || closes(raw, fence))) {
       fence = fence === null ? marker : null;
       return;
     }
