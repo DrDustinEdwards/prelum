@@ -72,7 +72,8 @@ export async function storedRender(stored, { render, current, onError }) {
 /**
  * Render each row again and save it, one at a time, so one row that no longer renders never stops the rest: a failure is
  * passed to `onError` and the row is left as it is. For a cron that moves stale renders to this release, or a media change
- * that moves the size URLs a body names.
+ * that moves the size URLs a body names. `save` should write only if the row still holds the body that was rendered, or
+ * an edit saved mid-batch is overwritten with the old body's HTML.
  *
  * @template R, Out
  * @param {Iterable<R>} rows
@@ -92,7 +93,11 @@ export async function rerenderEach(rows, { render, save, onError }) {
       done += 1;
     } catch (error) {
       failed += 1;
-      onError?.(row, error);
+      try {
+        onError?.(row, error);
+      } catch (reportError) {
+        console.error(reportError);
+      }
     }
   }
   return { done, failed };
