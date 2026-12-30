@@ -236,12 +236,21 @@ test("a static site's copies are written at build and served as files, with no p
   assert.match(browser.headers.get("Link") ?? "", /index\.md>; rel="alternate"/);
 });
 
-test("writeMarkdownCopies: a sitemap that is there and cannot be read is an error, not an empty one", async () => {
-  const { mkdtemp, mkdir } = await import("node:fs/promises");
+test("writeMarkdownCopies and writeSitemapLastmod: a file that is there and cannot be read is an error, not a missing one", async () => {
+  const { mkdtemp, mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
   const dir = await mkdtemp(join(tmpdir(), "prelum-md-"));
   await mkdir(join(dir, "sitemap.xml"));
-  const { writeMarkdownCopies } = await import("../markdown-files.mjs");
+  const { writeMarkdownCopies, writeSitemapLastmod } = await import("../markdown-files.mjs");
   await assert.rejects(writeMarkdownCopies({ dir, origin: ORIGIN }), { code: "EISDIR" });
+
+  // A page's copy, which the lastmod step would otherwise leave undated.
+  const site = await mkdtemp(join(tmpdir(), "prelum-md-"));
+  await writeFile(
+    join(site, "sitemap.xml"),
+    `<urlset><url><loc>${ORIGIN}/guide</loc></url></urlset>`,
+  );
+  await mkdir(join(site, "guide.md"));
+  await assert.rejects(writeSitemapLastmod({ dir: site, origin: ORIGIN }), { code: "EISDIR" });
 });
