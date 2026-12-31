@@ -382,6 +382,7 @@
     "capsomer": {
       "enarratio": "$enarratio"
     },
+    "glob@^14": "^15.0.14",
     "linkedom": {
       "htmlparser2": "$htmlparser2"
     },
@@ -391,8 +392,7 @@
     "rehype-katex": {
       "katex": "$katex"
     },
-    "ws@^8": "^8.23.4",
-    "glob@^14": "^15.0.14"
+    "ws@^8": "^8.23.4"
   },
   "engines": {
     "node": ">=24.14.1",
