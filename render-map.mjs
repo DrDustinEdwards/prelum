@@ -178,14 +178,14 @@ export function buildMapModel(attrs, csv, blocks = {}) {
     ...(units ? { units } : {}),
     ...(attrs.extent ? { extent: readExtent(attrs.extent) } : {}),
   });
-  const placeMap = /** @type {any} */ (maps).placeMap;
-  if (typeof placeMap !== "function") throw new Error(":::map needs enarratio 0.20.0 or later");
-  const html = placeMap({
+  const draw = /** @type {any} */ (maps).placeMap;
+  if (typeof draw !== "function") throw new Error(":::map needs enarratio 0.20.0 or later");
+  const html = draw({
     ...options,
     width: DEFAULT_WIDTH,
     onIssue: (/** @type {{ message: string }} */ issue) => issues.push(issue.message),
   });
-  const narrow = frameOf(placeMap({ ...options, width: NARROW_WIDTH, onIssue: () => {} }));
+  const narrow = frameOf(draw({ ...options, width: NARROW_WIDTH, onIssue: () => {} }));
   const narrowHeight = Number(/ height="(\d+)"/.exec(narrow)?.[1]);
   return { type: "map", alt, title, html, issues, redraw: { narrow }, narrowHeight };
 }
