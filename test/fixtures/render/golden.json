@@ -1,14 +1,14 @@
 {
-  "renderVersion": "30",
+  "renderVersion": "31",
   "hashes": {
     "prose": "3ae9abdc8f5741b06a98d161bfd1c878f52072e54faa55a4d197b25e85ba2f7c",
     "math": "61e1518d71ab20c9c4314dd6915b1770c68306fe6dae64c323d7cc3d19ce037a",
     "untrusted-math": "fba47bd052c420e4cbc7ae79b37fdb132f3773917bf6b485b9dcef172fb95b0c",
     "code": "80cdc921373037a0096e723397e7bb3d9ef6c1783d8c72ac988cf37119ba8b33",
-    "directives": "feb4482fd1a520af34dff644c045e9f6cf0d19e214700de9cc3ca49fa582ca4f",
-    "charts": "670f1e8b120b6d0116e944738d5383ad42c25b9e99d8627e85c7ce98d369bebd",
-    "charts-zero": "7912363215059c466ba0d880b05fea7487b78d064a3575ac8bbc23b307aebbc1",
-    "charts-grouped": "adf562a9c45cc63d094f23ec9c71ddcd4713899c4ce27468fd30f0900b2d95c2",
+    "directives": "d9a5c2c078e0c76e97a59ad14306df973b3583edb3f7d1b1096e17c2f1e367da",
+    "charts": "db75e9764d062180734fff574750f8709c6f6f6939e855d11c1a660f2f16cf1d",
+    "charts-zero": "8547f1dcf4f539d621e89d0e86aefe4ae100fe8f886193e69fffecafaa1ea206",
+    "charts-grouped": "4685d56ab089d604c3637ee9c9b59b7bdb846a19849351f0d19c7022a40e6f3f",
     "blocks": "41c5346f863e46d09dd826f18a363022c058770d2e6996babbbf4905f0e69109"
   }
 }
