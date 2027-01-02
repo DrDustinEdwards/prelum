@@ -2,6 +2,7 @@
 // water. One drawing serves light and dark, because its colors are the site's theme properties, as a chart's are.
 
 // The namespace, not the name: a site on an Enarratio older than 0.20.0 has no placeMap, and must still load its charts.
+// The subpath itself is in every version the peer range allows (0.7.3 exports ./map).
 import * as maps from "enarratio/map";
 
 import { figureWords, frameOf, parseChartCsv } from "./render-chart.mjs";
@@ -186,6 +187,7 @@ export function buildMapModel(attrs, csv, blocks = {}) {
     onIssue: (/** @type {{ message: string }} */ issue) => issues.push(issue.message),
   });
   const narrow = frameOf(draw({ ...options, width: NARROW_WIDTH, onIssue: () => {} }));
-  const narrowHeight = Number(/ height="(\d+)"/.exec(narrow)?.[1]);
+  const narrowHeight = Number(/ height="([\d.]+)"/.exec(narrow)?.[1]);
+  if (!Number.isFinite(narrowHeight)) throw new Error("Enarratio returned a map with no height");
   return { type: "map", alt, title, html, issues, redraw: { narrow }, narrowHeight };
 }
