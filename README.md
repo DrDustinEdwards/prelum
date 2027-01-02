@@ -263,7 +263,8 @@ The streets are a GeoJSON FeatureCollection of lines and areas, in a second fenc
 streets the map shows; a basemap over 1 MB is refused. `routes="A > B; C > D"` draws a measured straight line between two places,
 `units="imperial"` gives feet and miles, and `extent="west, south, east, north"` sets the box shown when the places alone would
 crop the streets that matter. `subtitle`, `notes`, `source`, `source-href` and `byline` are a chart's. A phone gets its own 288 px
-drawing, swapped in by `redrawCharts` as a dot chart's is.
+drawing, swapped in by `redrawCharts` as a dot chart's is. A map has no redraw, so its frame is marked `data-keep-shape="fill"` and
+Capsomer's chart frame (3.3.3 or later) grows either drawing to the column.
 
 ### Every page, on every site: `markdownCopies`
 
