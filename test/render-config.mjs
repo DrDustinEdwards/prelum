@@ -120,5 +120,6 @@ export const FIXTURES = [
   "charts",
   "charts-zero",
   "charts-grouped",
+  "charts-horizontal",
   "blocks",
 ];

@@ -286,6 +286,7 @@ export const DEFAULT_ALLOWLIST = {
     "svg width",
     "svg xmlns",
     "td align",
+    "text dy",
     "text fill",
     "text text-anchor",
     "text transform",
