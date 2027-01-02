@@ -466,6 +466,12 @@ test("the editorial pack: diagrams are sized and named, and sidenotes, pull quot
     /passes no chartData loader/,
   );
   await refuses(
+    site(
+      ':::chart{type="line" x="a" y="b" alt="x" orientation="horizontal"}\n```csv\na,b\n1,2\n```\n:::',
+    ),
+    /orientation is "horizontal" or "vertical", on a bar chart only/,
+  );
+  await refuses(
     site(':::diagram{alt="x"}\n```text\nA\n```\n:::'),
     /source must be a ```mermaid fenced block, found ```text/,
   );
@@ -722,4 +728,21 @@ test("an icon is the host's own, fetched once, and anything the step cannot vouc
     404,
   );
   assert.equal(await linkIconResponse("/writing/a", net.store, { headers: UPLOAD_HEADERS }), null);
+});
+
+test(":::chart draws horizontal bars, and the browser redraw keeps them horizontal", async () => {
+  const { buildChartModel } = await import("../render-chart.mjs");
+  const model = buildChartModel(
+    {
+      type: "bar",
+      x: "book",
+      y: "ratings",
+      alt: "Ratings",
+      title: "Ratings",
+      orientation: "horizontal",
+    },
+    "book,ratings\nThe Brothers Karamazov,428958\nCrime and Punishment,1194286",
+  );
+  assert.match(model.html, /data-enarratio-orientation="horizontal"/);
+  assert.equal("options" in model.redraw && model.redraw.options.orientation, "horizontal");
 });

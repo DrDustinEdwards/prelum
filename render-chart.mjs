@@ -135,11 +135,12 @@ function figureWords(attrs) {
  *
  * @param {{ type: string, alt: string, title: string, x: string, yColumns: string[], labels: string[],
  *   points: Array<{ x: string | number, series: string, value: number }>, xIsNumeric: boolean,
- *   words: Record<string, unknown>, issues: Array<{ code: string, message: string }> }} model
+ *   words: Record<string, unknown>, orientation: string, issues: Array<{ code: string, message: string }> }} model
  * @returns {{ html: string, redraw: { chart: "bar" | "line" | "area", options: Record<string, unknown> } | { narrow: string } }}
  */
 function drawChart(model) {
-  const { type, alt, title, x, yColumns, labels, points, xIsNumeric, words, issues } = model;
+  const { type, alt, title, orientation, x, yColumns, labels, points, xIsNumeric, words, issues } =
+    model;
   const multi = labels.length > 1;
   const common = {
     alt,
@@ -162,7 +163,7 @@ function drawChart(model) {
   const options = /** @type {any} */ ({ ...common, ...keys, ...series, data });
 
   if (type === "bar") {
-    const bar = { ...options, layout: "grouped" };
+    const bar = { ...options, layout: "grouped", ...(orientation ? { orientation } : {}) };
     return { html: barChart({ ...bar, onIssue }), redraw: { chart: "bar", options: bar } };
   }
   // Line, area and scatter read x as a number or a date, never as a category.
@@ -210,6 +211,12 @@ export function buildChartModel(attrs, csv, { strict = false } = {}) {
   if (!type) throw new Error(":::chart requires a type attribute");
   if (!CHART_TYPES.includes(type)) {
     throw new Error(`:::chart type "${type}" is not one of ${CHART_TYPES.join(", ")}`);
+  }
+
+  // Bars only. Horizontal bars give long category names a line each, so a phone does not cut them off.
+  const orientation = (attrs.orientation ?? "").trim();
+  if (orientation && (type !== "bar" || !["horizontal", "vertical"].includes(orientation))) {
+    throw new Error(':::chart orientation is "horizontal" or "vertical", on a bar chart only');
   }
 
   // Required even with the data table: the table is the long description, not the accessible name.
@@ -267,6 +274,7 @@ export function buildChartModel(attrs, csv, { strict = false } = {}) {
     type,
     alt,
     title,
+    orientation,
     x,
     yColumns,
     labels,
