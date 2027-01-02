@@ -224,8 +224,10 @@ export function remarkUnknownDirectives(file, known) {
  *   className: string,
  *   what: string,
  *   lang?: string,
- *   build: (attributes: Record<string, string>, source: string) => unknown,
- * }} kind `what` names the fence's content in the refusal; `lang` is the fence language required, if any
+ *   beside?: readonly string[],
+ *   build: (attributes: Record<string, string>, source: string, beside: Record<string, string>) => unknown,
+ * }} kind `what` names the fence's content in the refusal; `lang` is the fence language required, if any; `beside` names the
+ *   languages of further fenced blocks the directive may hold one of each, handed to `build` by language
  */
 export function remarkModelDirective(kind) {
   /**
@@ -237,7 +239,16 @@ export function remarkModelDirective(kind) {
       if (node.type !== "containerDirective" || node.name !== kind.name) return;
 
       const children = node.children ?? [];
-      const fences = children.filter((c) => c.type === "code");
+      const code = children.filter((c) => c.type === "code");
+      const extra = code.filter((c) => kind.beside?.includes(c.lang ?? ""));
+      const beside = Object.fromEntries(extra.map((c) => [c.lang, c.value]));
+      if (Object.keys(beside).length !== extra.length) {
+        throw new ContentError(
+          file,
+          `:::${kind.name} holds two \`\`\`${extra[0]?.lang} blocks; it takes one`,
+        );
+      }
+      const fences = code.filter((c) => !extra.includes(c));
       const fence = fences[0];
       if (fences.length !== 1 || !fence) {
         throw new ContentError(
@@ -257,7 +268,7 @@ export function remarkModelDirective(kind) {
       /** @type {any} */
       let model;
       try {
-        model = kind.build(attrsOf(node), fence.value);
+        model = kind.build(attrsOf(node), fence.value, beside);
       } catch (error) {
         throw new ContentError(file, errorMessage(error));
       }

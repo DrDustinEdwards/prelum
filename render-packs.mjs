@@ -1,10 +1,11 @@
 // The editorial directives, registered as a pack so a site opts into them rather than inheriting them:
-// :swatch, :pullquote, :::sidenote, :::chart and :::diagram. The core (render-nomath.mjs) knows nothing of these names. A site that needs a
+// :swatch, :pullquote, :::sidenote, :::chart, :::map and :::diagram. The core (render-nomath.mjs) knows nothing of these names. A site that needs a
 // directive of its own writes a pack of the same shape: { name, directives, setup }.
 
 import { visit } from "unist-util-visit";
 
 import { buildChartModel, renderChartHast } from "./render-chart.mjs";
+import { BASEMAP_LANG, buildMapModel } from "./render-map.mjs";
 import {
   DIAGRAM_THEMES,
   buildDiagramModel,
@@ -268,67 +269,88 @@ function chartSrcRefusal(src) {
 }
 
 /**
- * `:::chart{src="..."}`: the CSV comes from the site's `chartData(src, { file })`, called at render time, in place of the
- * fenced block. Prelum fetches nothing itself, so without the hook a `src` is refused; with it, the text it returns is the block. The
- * `src` is the author's text and reaches the loader after only a basic guard (chartSrcRefusal): the loader must validate it itself.
+ * `:::chart{src="..."}` and `:::map{src="..." basemap="..."}`: the CSV, and a map's streets, come from the site's
+ * `chartData(src, { file })`, called at render time, in place of the fenced block. Prelum fetches nothing itself, so without the hook a
+ * cited file is refused; with it, the text it returns is the block. The path is the author's text and reaches the loader after only a
+ * basic guard (chartSrcRefusal): the loader must validate it itself.
  *
  * @param {string} file
  * @param {((src: string, context: { file: string }) => string | Promise<string>) | undefined} chartData
  */
 function remarkChartSource(file, chartData) {
+  const CITES = [
+    { directive: "chart", attribute: "src", lang: "csv", what: "a CSV block" },
+    { directive: "map", attribute: "src", lang: "csv", what: "a CSV block" },
+    { directive: "map", attribute: "basemap", lang: BASEMAP_LANG, what: `a ${BASEMAP_LANG} block` },
+  ];
   return async (/** @type {import("mdast").Root} */ tree) => {
-    /** @type {any[]} */
+    /** @type {Array<{ node: any, cite: typeof CITES[number] }>} */
     const cited = [];
     visit(tree, (node) => {
-      if (
-        node.type === "containerDirective" &&
-        node.name === "chart" &&
-        typeof node.attributes?.src === "string"
-      )
-        cited.push(node);
+      if (node.type !== "containerDirective") return;
+      for (const cite of CITES) {
+        if (node.name === cite.directive && typeof node.attributes?.[cite.attribute] === "string")
+          cited.push({ node, cite });
+      }
     });
-    for (const node of cited) {
-      const src = node.attributes.src.trim();
-      const name = `:::chart "${node.attributes.title ?? node.attributes.type ?? src}"`;
-      if (!src) throw new ContentError(file, `${name} has an empty src`);
-      if ((node.children ?? []).some((/** @type {any} */ child) => child.type === "code")) {
+    for (const { node, cite } of cited) {
+      const src = node.attributes[cite.attribute].trim();
+      const name = `:::${cite.directive} "${node.attributes.title ?? node.attributes.type ?? src}"`;
+      const cites = `cites ${cite.attribute}="${src}"`;
+      if (!src) throw new ContentError(file, `${name} has an empty ${cite.attribute}`);
+      // A block with no language is data too, as the directive reads it.
+      const held = (/** @type {any} */ child) =>
+        child.type === "code" &&
+        (cite.lang === BASEMAP_LANG ? child.lang === BASEMAP_LANG : child.lang !== BASEMAP_LANG);
+      if ((node.children ?? []).some(held)) {
         throw new ContentError(
           file,
-          `${name} cites src="${src}" and holds a CSV block; give the data one way`,
+          `${name} ${cites} and holds ${cite.what}; give the data one way`,
         );
       }
       const refusal = chartSrcRefusal(src);
-      if (refusal) throw new ContentError(file, `${name} cites src="${src}", which ${refusal}`);
+      if (refusal) throw new ContentError(file, `${name} ${cites}, which ${refusal}`);
       if (!chartData) {
         throw new ContentError(
           file,
-          `${name} cites src="${src}", but this site passes no chartData loader to editorialPack, so there is nothing to read it with`,
+          `${name} ${cites}, but this site passes no chartData loader to editorialPack, so there is nothing to read it with`,
         );
       }
       /** @type {unknown} */
-      let csv;
+      let text;
       try {
-        csv = await chartData(src, { file });
+        text = await chartData(src, { file });
       } catch (error) {
         throw new ContentError(
           file,
-          `${name}: src="${src}" did not load: ${error instanceof Error ? error.message : String(error)}`,
+          `${name}: ${cite.attribute}="${src}" did not load: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
-      if (typeof csv !== "string")
+      if (typeof text !== "string")
         throw new ContentError(
           file,
-          `${name}: the chartData loader returned no text for src="${src}"`,
+          `${name}: the chartData loader returned no text for ${cite.attribute}="${src}"`,
         );
       node.children = [
         ...(node.children ?? []),
-        { type: "code", lang: "csv", value: csv.replace(/\r\n?/g, "\n").replace(/\n$/, "") },
+        { type: "code", lang: cite.lang, value: text.replace(/\r\n?/g, "\n").replace(/\n$/, "") },
       ];
     }
   };
 }
 
 const rehypeChart = rehypeModelMarker("data-chart", renderChartHast);
+
+const remarkMap = remarkModelDirective({
+  name: "map",
+  marker: "data-map",
+  className: "chart-figure",
+  what: "places",
+  beside: [BASEMAP_LANG],
+  build: buildMapModel,
+});
+// A map is framed as a chart is: Enarratio's figure in Capsomer's chart frame, with a phone drawing waiting.
+const rehypeMap = rehypeModelMarker("data-map", renderChartHast);
 
 const remarkDiagram = remarkModelDirective({
   name: "diagram",
@@ -356,7 +378,8 @@ const remarkDiagram = remarkModelDirective({
  * @param {object} options
  * @param {string} options.assetPrefix the prefix of the site's diagram assets, for example "example-"
  * @param {(src: string, context: { file: string }) => string | Promise<string>} [options.chartData] reads the CSV a
- *   `:::chart{src="..."}` cites (a URL or a media path), at render time; without it a `src` is refused
+ *   `:::chart{src="..."}` or `:::map{src="..."}` cites and the streets a `:::map{basemap="..."}` cites (a URL or a media path), at render
+ *   time; without it a cited file is refused
  * @param {boolean} [options.strictCharts] refuse a chart with no title or too many series, where the default renders it with a warning
  * @param {Record<string, { width: number, height: number }>} [options.diagramSizes] the DIAGRAM_SIZES_FILE drawDiagrams writes
  *   beside the drawings, which sizes each diagram's images; a diagram it does not list is rendered unsized, with a warning
@@ -377,12 +400,14 @@ export function editorialPack({ assetPrefix, chartData, strictCharts = false, di
   );
   return {
     name: "editorial",
-    directives: ["chart", "diagram", "pullquote", "sidenote", "swatch"],
+    directives: ["chart", "diagram", "map", "pullquote", "sidenote", "swatch"],
     setup({ file, warn }) {
       /** @type {any[]} */
       const charts = [];
       /** @type {any[]} */
       const diagrams = [];
+      /** @type {any[]} */
+      const maps = [];
       return {
         remark: [
           [remarkPullQuote, file],
@@ -390,16 +415,22 @@ export function editorialPack({ assetPrefix, chartData, strictCharts = false, di
           [remarkSwatch, file],
           [remarkChartSource, file, chartData],
           [remarkChart, file, charts],
+          [remarkMap, file, maps],
           [remarkDiagram, file, diagrams],
         ],
         rehype: [
           [rehypeChart, charts],
+          [rehypeMap, maps],
           [rehypeDiagram, diagrams],
         ],
         result: () => {
-          for (const chart of charts) {
-            for (const message of chart.issues)
-              warn({ line: null, message: `:::chart "${chart.title || chart.type}": ${message}` });
+          for (const drawn of [...charts, ...maps]) {
+            const directive = drawn.type === "map" ? "map" : "chart";
+            for (const message of drawn.issues)
+              warn({
+                line: null,
+                message: `:::${directive} "${drawn.title || drawn.type}": ${message}`,
+              });
           }
           for (const diagram of diagrams) {
             if (

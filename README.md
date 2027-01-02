@@ -250,6 +250,21 @@ if (prefersMarkdown(request.headers.get("Accept")) || url.pathname.endsWith(".md
 `Link: rel="canonical"` header, so search engines index the HTML page and not the copy. The page's HTML response needs
 `Vary: Accept` too once its URL answers both ways.
 
+### Maps in posts
+
+`:::map{alt title ...}` draws named places over the author's own streets and water, with Enarratio's `placeMap` (`enarratio`
+0.20.0 or later). It is a drawing, not a picture: its colors are the site's theme properties, so one map serves light and dark, and
+the places are also a table. The places are a fenced CSV block (or `src="..."`, as a chart's): the first column names each place, and
+`Longitude` and `Latitude` columns place it; a `Note` column is optional. Places are numbered in the order given.
+
+The streets are a GeoJSON FeatureCollection of lines and areas, in a second fenced block (` ```geojson `) or cited with
+`basemap="..."`, which the same `chartData` loader reads. A feature with the property `tone: "water"` is drawn as water, in
+`--enarratio-water` (by default the grid color), and a `name` property is printed along a feature where there is room. Keep only the
+streets the map shows; a basemap over 1 MB is refused. `routes="A > B; C > D"` draws a measured straight line between two places,
+`units="imperial"` gives feet and miles, and `extent="west, south, east, north"` sets the box shown when the places alone would
+crop the streets that matter. `subtitle`, `notes`, `source`, `source-href` and `byline` are a chart's. A phone gets its own 288 px
+drawing, swapped in by `redrawCharts` as a dot chart's is.
+
 ### Every page, on every site: `markdownCopies`
 
 A site wraps its Worker's fetch handler once, and every page it serves has its copy, whether or not the site stores Markdown:
@@ -312,9 +327,9 @@ const {
     priority, // one { taken: false } per page, passed to every render of that page, so the page has one fetchpriority=high
     packs: [
       editorialPack({
-        assetPrefix: "example-", // chart, diagram, sidenote, pullquote, swatch
+        assetPrefix: "example-", // chart, map, diagram, sidenote, pullquote, swatch
         diagramSizes, // the sizes.json drawDiagrams writes beside the drawings; sizes each diagram
-        chartData: async (src, { file }) => csvText, // reads :::chart{src="..."}; without it a src is refused
+        chartData: async (src, { file }) => text, // reads :::chart{src="..."} and :::map{src="..." basemap="..."}; without it a cited file is refused
         strictCharts: false, // true refuses a chart with no title or too many series
       }),
     ],

@@ -25,7 +25,7 @@ const STRICT_CHART_ISSUES = ["title-missing", "too-many-series"];
  * @param {string} text
  * @returns {{ columns: string[], rows: string[][] }}
  */
-function parseChartCsv(text) {
+export function parseChartCsv(text) {
   // site-runtime's reader drops a byte order mark (Excel's "CSV UTF-8") and reads a quoted field holding a comma, a
   // doubled quote or a line break; fields are trimmed here, and blank lines between records are skipped.
   const records = parseCsv(text)
@@ -107,13 +107,14 @@ function resolveSeries(attrs, columns) {
  * a subtitle, notes, a source (linked with `source-href`), a byline and axis units.
  *
  * @param {Record<string, string>} attrs
+ * @param {string} [directive] the directive's name, for the refusal
  */
-function figureWords(attrs) {
+export function figureWords(attrs, directive = "chart") {
   const text = (/** @type {string} */ name) => (attrs[name] ?? "").trim();
   const source = text("source");
   const href = text("source-href");
   if (href && !source)
-    throw new Error(":::chart source-href needs a source naming where the data come from");
+    throw new Error(`:::${directive} source-href needs a source naming where the data come from`);
   return {
     ...(text("subtitle") ? { subtitle: text("subtitle") } : {}),
     ...(text("notes") ? { notes: text("notes") } : {}),
@@ -193,7 +194,7 @@ function drawChart(model) {
  *
  * @param {string} html
  */
-function frameOf(html) {
+export function frameOf(html) {
   const start = html.indexOf('<div class="enarratio-frame');
   const end = html.indexOf("</svg></div>", start);
   if (start === -1 || end === -1) throw new Error("Enarratio returned no drawing frame");
@@ -290,7 +291,17 @@ export function buildChartModel(attrs, csv, { strict = false } = {}) {
     );
   }
   const issues = found.map((issue) => issue.message);
-  return { type, alt, title, columns, rows, html, issues, redraw };
+  return {
+    type,
+    alt,
+    title,
+    columns,
+    rows,
+    html,
+    issues,
+    redraw,
+    ...("narrow" in redraw ? { narrowHeight: NARROW_HEIGHT } : {}),
+  };
 }
 
 /**
@@ -300,7 +311,7 @@ export function buildChartModel(attrs, csv, { strict = false } = {}) {
  * is the head (title and finding). The author's caption is the caption under the chart, where Enarratio
  * puts its own; the directive's figure takes Enarratio's classes and data attributes, so there is one figure.
  *
- * @param {ReturnType<typeof buildChartModel>} model
+ * @param {{ html: string, redraw: Record<string, unknown>, narrowHeight?: number }} model a chart's model, or a map's
  * @param {import("hast").ElementContent[]} captionChildren hast for an author-written caption, may be empty
  * @param {import("hast").Element} figure the directive's figure node, which becomes the frame
  * @returns {import("hast").ElementContent[]}
@@ -316,7 +327,7 @@ export function renderChartHast(model, captionChildren, figure) {
   figure.tagName = "div";
   // A dot chart's `narrow` is a second drawing, an HTML string the browser script puts into the page later; the output scan never
   // reads an attribute's value, so it is read here, as the visible drawing is, before it is written.
-  if ("narrow" in model.redraw) assertSafe(model.redraw.narrow);
+  if (typeof model.redraw.narrow === "string") assertSafe(model.redraw.narrow);
   // What Enarratio's `redrawCharts` redraws the chart from at the frame's width (its own `data-enarratio-redraw`); without that script the drawing is the server's.
   // A scatter plot's phone drawing keeps its own shape: until the script swaps it in, the wide drawing is shown at the phone
   // drawing's height (Capsomer's data-keep-shape), so the swap moves nothing under the chart.
@@ -324,7 +335,7 @@ export function renderChartHast(model, captionChildren, figure) {
     className: ["cap-chart"],
     dataEnarratioRedraw: JSON.stringify(model.redraw),
     ...("narrow" in model.redraw
-      ? { dataKeepShape: "", style: `--cap-narrow-height: ${NARROW_HEIGHT}px` }
+      ? { dataKeepShape: "", style: `--cap-narrow-height: ${model.narrowHeight}px` }
       : {}),
   };
 
