@@ -146,6 +146,9 @@ other than http(s), and hands the rest to the loader unvalidated, so the loader 
 media paths or hosts) and fetch nothing else. A chart with no title or too many series
 renders with a warning; `editorialPack({ strictCharts: true })` refuses it instead, so an editor can block a publish on it.
 
+A bar chart with long category names takes `orientation="horizontal"`, so each name has its own line and a phone does
+not cut it off.
+
 The chart is drawn on the server at 700 px, so it reads with scripts off. On a narrower screen Enarratio's frame would keep it
 30rem wide and scroll it sideways; Enarratio's `redrawCharts` (`enarratio/redraw`) redraws it to the frame's width instead, and adds Enarratio's
 enhancement layer (`enarratio/enhance`: keyboard walk between points, focus announcements, tooltips, legend filters, a sortable
