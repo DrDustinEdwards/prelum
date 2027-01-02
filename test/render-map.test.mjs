@@ -81,4 +81,17 @@ test("a map draws its places over the author's streets in the site's theme, with
     core(`:::map{title="No alt"}\n${places}\n:::`, options),
     /requires an alt attribute/,
   );
+  // One block of streets: a second is refused, not silently dropped.
+  await refuses(
+    map("", `${places}\n\n\`\`\`geojson\n${streets}\n\`\`\`\n\n\`\`\`geojson\n${streets}\n\`\`\``),
+    /holds two ```geojson blocks; it takes one/,
+  );
+  // A chart that cites its data still takes no block of its own, whatever the block's language.
+  await refuses(
+    core(
+      ':::chart{type="bar" x="a" y="b" alt="x" src="/media/a.csv"}\n```\na,b\n1,2\n```\n:::',
+      options,
+    ),
+    /holds a CSV block; give the data one way/,
+  );
 });
