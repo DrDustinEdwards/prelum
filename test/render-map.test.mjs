@@ -46,7 +46,7 @@ test("a map draws its places over the author's streets in the site's theme, with
   assert.deepEqual(asked, ["/media/streets.geojson"]);
   assert.match(
     html,
-    /<div class="cap-chart" data-enarratio-redraw="[^"]*" data-keep-shape="" style="--cap-narrow-height: \d+px">/,
+    /<div class="cap-chart" data-enarratio-redraw="[^"]*" data-keep-shape="fill" style="--cap-narrow-height: (\d+)px; --cap-narrow-ratio: 288 \/ \1">/,
   );
   assert.match(html, /data-enarratio="place-map"/);
   // The theme's properties, never a color of its own: the one drawing is right in light and in dark.
@@ -80,5 +80,18 @@ test("a map draws its places over the author's streets in the site's theme, with
   await refuses(
     core(`:::map{title="No alt"}\n${places}\n:::`, options),
     /requires an alt attribute/,
+  );
+  // One block of streets: a second is refused, not silently dropped.
+  await refuses(
+    map("", `${places}\n\n\`\`\`geojson\n${streets}\n\`\`\`\n\n\`\`\`geojson\n${streets}\n\`\`\``),
+    /holds two ```geojson blocks; it takes one/,
+  );
+  // A chart that cites its data still takes no block of its own, whatever the block's language.
+  await refuses(
+    core(
+      ':::chart{type="bar" x="a" y="b" alt="x" src="/media/a.csv"}\n```\na,b\n1,2\n```\n:::',
+      options,
+    ),
+    /holds a CSV block; give the data one way/,
   );
 });

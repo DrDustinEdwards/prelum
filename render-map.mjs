@@ -189,5 +189,14 @@ export function buildMapModel(attrs, csv, blocks = {}) {
   const narrow = frameOf(draw({ ...options, width: NARROW_WIDTH, onIssue: () => {} }));
   const narrowHeight = Number(/ height="([\d.]+)"/.exec(narrow)?.[1]);
   if (!Number.isFinite(narrowHeight)) throw new Error("Enarratio returned a map with no height");
-  return { type: "map", alt, title, html, issues, redraw: { narrow }, narrowHeight };
+  return {
+    type: "map",
+    alt,
+    title,
+    html,
+    issues,
+    redraw: { narrow },
+    narrowHeight,
+    narrowWidth: NARROW_WIDTH,
+  };
 }

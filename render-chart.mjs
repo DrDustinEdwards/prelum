@@ -305,13 +305,30 @@ export function buildChartModel(attrs, csv, { strict = false } = {}) {
 }
 
 /**
+ * What holds the page still while a phone drawing waits to be swapped in (Capsomer's data-keep-shape): the wide drawing is
+ * shown at the phone drawing's height. A drawing that fills its column (a map, which has no redraw) waits at the phone
+ * drawing's shape instead, since its height follows the column.
+ *
+ * @param {{ narrowHeight?: number, narrowWidth?: number }} model
+ */
+function keptShape({ narrowHeight, narrowWidth }) {
+  const height = `--cap-narrow-height: ${narrowHeight}px`;
+  return narrowWidth
+    ? {
+        dataKeepShape: "fill",
+        style: `${height}; --cap-narrow-ratio: ${narrowWidth} / ${narrowHeight}`,
+      }
+    : { dataKeepShape: "", style: height };
+}
+
+/**
  * The figure Enarratio drew, as hast, in Capsomer's chart frame: the markup of its `frameHtml(figure)`,
  * `div.cap-chart > div.cap-chart-figure > figure.enarratio`, written here so Capsomer is not a dependency.
  * Parsed rather than allowDangerousHtml, which would open raw HTML in every post. Enarratio's figcaption
  * is the head (title and finding). The author's caption is the caption under the chart, where Enarratio
  * puts its own; the directive's figure takes Enarratio's classes and data attributes, so there is one figure.
  *
- * @param {{ html: string, redraw: Record<string, unknown>, narrowHeight?: number }} model a chart's model, or a map's
+ * @param {{ html: string, redraw: Record<string, unknown>, narrowHeight?: number, narrowWidth?: number }} model a chart's model, or a map's
  * @param {import("hast").ElementContent[]} captionChildren hast for an author-written caption, may be empty
  * @param {import("hast").Element} figure the directive's figure node, which becomes the frame
  * @returns {import("hast").ElementContent[]}
@@ -334,9 +351,7 @@ export function renderChartHast(model, captionChildren, figure) {
   figure.properties = {
     className: ["cap-chart"],
     dataEnarratioRedraw: JSON.stringify(model.redraw),
-    ...("narrow" in model.redraw
-      ? { dataKeepShape: "", style: `--cap-narrow-height: ${model.narrowHeight}px` }
-      : {}),
+    ...(typeof model.redraw.narrow === "string" ? keptShape(model) : {}),
   };
 
   const isCaption = (/** @type {any} */ n) =>
